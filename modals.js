@@ -3,6 +3,9 @@ const modals = {
 		title: '更新日志', 
 		lines: [
 		    '2026.11.29',
+		    '• 新增[访问方式]。',
+		    '• 新增[鸣谢与开源许可]。',
+		    '• 更新[免责声明]，把其中的参考链接移至[鸣谢与开源许可]。',
 		    '• 优化了手机端的价格显示。',
 		    '<br>',
 
@@ -168,7 +171,7 @@ const modals = {
 			'• 如权利人认为使用方式不妥，请联系反馈，开发者将在收到通知后及时处理（包括但不限于修改、替换或删除相关素材）。',
 			'<br>',
 			'【数据与计算依据】',
-			'• 本工具基于公开游戏机制与社区平台公开内容（参考链接见文末）进行整理、计算与适配调整。如您是相关内容的权利人，认为使用不妥，请联系反馈。',
+			'• 本工具基于公开游戏机制与社区平台公开内容（参考链接见“鸣谢与开源许可”）进行整理、计算与适配调整。如您是相关内容的权利人，认为使用不妥，请联系反馈。',
 			'• 计算结果不保证与游戏内实际效果完全一致。游戏版本更新、隐藏机制等因素可能导致偏差，请以游戏内实际表现为准。',
 			'<br>',
 			'【外部链接与第三方服务】',
@@ -187,18 +190,10 @@ const modals = {
 			'• 本工具无需注册登录，不收集、不使用任何可识别个人身份的信息。页面访问统计使用百度统计，仅收集匿名浏览数据（如页面访问量、来源、设备类型等），用于了解工具使用情况。',
 			'• 在法律允许的最大范围内，开发者不对因使用或无法使用本工具所导致的任何直接或间接损失（包括但不限于交易损失、道具价值误判、数据丢失等）承担责任。',
 			'<br>',
-			'【开源】',
-			'• 本工具源代码已开放（MIT 协议），地址:',
-			'  https://github.com/lovecrazyfarm/lovecrazyfarm.github.io',
-			'<br>',
 			'【用户同意】',
 			'• 使用本工具即视为您已阅读、理解并同意本声明的全部内容。',
 			'<br>',
-			'参考:',
-			'• https://www.bilibili.com/opus/1170360012470484992',
-			'• 抖音 tonggui56701',
-			'<br>',
-			'（本声明最后更新：2026年11月07日）',
+			'（本声明最后更新：2026年11月29日）',
 		],
 		get content() { return this.lines.join('<br>'); }
 	},
@@ -261,13 +256,82 @@ const modals = {
 		],
 		get content() { return this.lines.join('<br>'); }
 	},
+
+	creditsAndLicenses: {
+	    title: '鸣谢与开源许可',
+	    lines: [
+	        '【鸣谢】',
+			'1. https://www.bilibili.com/opus/1170360012470484992',
+			'2. 抖音 tonggui56701',
+			'<br>',
+			
+			'【开源许可】',
+			'本工具采用 MIT 许可证。',
+			'https://github.com/lovecrazyfarm/lovecrazyfarm.github.io',
+			'本工具使用了以下第三方开源软件，其许可条款一并列于下方。',
+			'<br>',
+
+
+            '1. Alpine.js',
+`MIT License
+<br>
+Copyright © 2019-2021 Caleb Porzio and contributors
+<br>
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+<br>
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+<br>
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+<br>`,
+
+			'2. Tailwind CSS',
+`MIT License
+<br>
+Copyright (c) Tailwind Labs, Inc.
+<br>
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+<br>
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+<br>
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+<br>`,
+
+		],
+			
+		get content() { return this.lines.join('<br>'); }
+	},
+
 	contact: {
 		title: '联系作者',
 		content: '微信: lovecrazyfarm<br>邮箱: lovecrazyfarm@163.com<br><div style="text-align: center;"><img src="img/contact_wx.jpg"alt="微信" style="max-width: 100%; height: auto; border-radius: 8px; margin-bottom: 12px;"></div>',
 		},
 	support: {
 		title: '支持一下 (微信赞赏)',
-		content: '<div style="text-align: center;"><img src="support.jpg" alt="支持作者" style="max-width: 100%; height: auto; border-radius: 12px;"></div>',
+		content: '<div style="text-align: center;"><img src="img/support.jpg" alt="支持作者" style="max-width: 100%; height: auto; border-radius: 12px;"></div>',
 	},
 	reminder: {
 		title: '提醒群 (QQ群, 8:00-23:59提醒)',
@@ -304,6 +368,16 @@ const modals = {
 				<img src="img/misc/leiyu.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
 				<img src="img/misc/shachenbao.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
 			</span>
-			时，群 104732228 内有提醒消息。<br><br>`,
+			时，群 104732228 内有提醒消息。<br><br>
+		`,
 	},
+
+	accessWays: {
+	    title: '访问方式',
+	    content: `除了通过浏览器搜索或直接访问外，您还可以从QQ和微信访问本工具：
+            <br>&nbsp; 在QQ或微信中向联系人列表里的自己发送 fknc666.cn，点击即可访问；也可收藏后访问。
+            <div style="text-align: center;"><img src="img/access_qq_wx.jpg" alt="支持作者" style="max-width: 100%; height: auto; border-radius: 12px;"></div>
+	    `,
+	},
+	
 };

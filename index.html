@@ -532,7 +532,7 @@
 				<div x-cloak x-show="currentCrop?.guowangInfo"
 					class="absolute top-2.5 left-1/2 -translate-x-1/2 sm:left-2.5 sm:translate-x-0 z-30 w-fit"
 					:class="guowangNameOverflow ? 'visible' : 'invisible sm:visible'">
-					<button type="button" data-guowang-btn @click="guowangOpen = !guowangOpen; introOpen = false"
+					<button type="button" data-guowang-btn @click="guowangOpen = !guowangOpen; introOpen = false; ratingHelpOpen = false"
 						class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.65rem] font-semibold text-amber-700 bg-amber-50 border border-amber-200 shadow-sm hover:bg-amber-100 transition-colors">
 						<span class="sm:hidden">果王历史</span>
 						<span class="hidden sm:inline">果王参赛 <span x-text="currentCrop?.guowangInfo?.lines?.length ?? 0"></span> 次</span>
@@ -604,7 +604,7 @@
 
 							<!-- 流内果王按钮: 仅手机端, 名称未溢出时显示 -->
 							<button type="button" x-cloak x-show="currentCrop?.guowangInfo && !guowangNameOverflow"
-								data-guowang-btn x-ref="guowangInlineBtn" @click="guowangOpen = !guowangOpen; introOpen = false"
+								data-guowang-btn x-ref="guowangInlineBtn" @click="guowangOpen = !guowangOpen; introOpen = false; ratingHelpOpen = false"
 								class="sm:hidden flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.65rem] font-semibold text-amber-700 bg-amber-50 border border-amber-200 shadow-sm hover:bg-amber-100 transition-colors">
 								果王 <span class="text-[0.55rem]" x-text="guowangOpen ? '▲' : '▼'"></span>
 							</button>
@@ -644,7 +644,7 @@
 							<div x-ref="priceTextEl" class="text-3xl font-extrabold text-indigo-600 leading-tight whitespace-nowrap" x-text="formattedPrice"></div>
 						</div>
 						<!-- 重量评级(仅攻击作物): 评级框只包字母; 介绍已移入作物名称的展开面板 -->
-						<div x-cloak x-show="currentCrop?.combat" class="w-fit mt-1">
+						<div x-cloak x-show="currentCrop?.combat" class="w-fit mt-1 flex items-center gap-1.5 relative">
 							<div class="rating-region">
 								<div class="rating-screen">
 									<template x-if="weightRating">
@@ -659,6 +659,19 @@
 								</div>
 								<span class="rating-knob rating-knob-1"></span>
 								<span class="rating-knob rating-knob-2"></span>
+							</div>
+							<button type="button" x-cloak x-show="weightRating === 'D'" data-rating-help-btn
+								@click="toggleRatingHelp()"
+								class="flex-shrink-0 w-5 h-5 cursor-pointer text-indigo-500 hover:text-indigo-600 opacity-90 hover:opacity-100 hover:scale-110 transition-all">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-full h-full pointer-events-none">
+									<circle cx="12" cy="12" r="10"/>
+									<path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3" stroke-linecap="round"/>
+									<line x1="12" y1="17" x2="12.01" y2="17" stroke-linecap="round"/>
+								</svg>
+							</button>
+							<div x-cloak x-show="ratingHelpOpen && weightRating === 'D'" x-transition x-ref="ratingHelpPop" data-rating-help-pop
+								class="absolute top-full left-0 mt-1 w-64 max-w-[75vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-200 shadow-lg z-30 text-left">
+								<div class="text-xs text-slate-600 leading-relaxed">未必，重量越小冷却越短，染上百分比伤害的突变后有可观的输出</div>
 							</div>
 						</div>
 					</div>
@@ -1007,6 +1020,7 @@ function farmCalculator() {
 		// ========== 作战属性展开状态 ==========
 		introOpen: false,
 		detailOpenAll: false,
+		ratingHelpOpen: false,  // 评级"拉完了"问号提示框展开状态
 		
 				// ========== 评级电视机(老虎机滚动)状态 ==========
 				rollAnim: false,        // 滚动动画进行中(控制新文案的动画类)
@@ -1019,8 +1033,34 @@ function farmCalculator() {
 			if (this.introOpen) {
 				this.detailOpenAll = false;
 				this.guowangOpen = false;
+				this.ratingHelpOpen = false;
 				this.$nextTick(() => this.fitIntroBox());
 			}
+		},
+
+		// 评级"拉完了"问号提示框开关: 展开逻辑与果王/介绍一致, 同时只开一个
+		toggleRatingHelp() {
+			this.ratingHelpOpen = !this.ratingHelpOpen;
+			if (this.ratingHelpOpen) {
+				this.introOpen = false;
+				this.guowangOpen = false;
+				this.detailOpenAll = false;
+				this.$nextTick(() => this.fitRatingHelpBox());
+			}
+		},
+
+		// 问号提示框尺寸自适应: 与介绍框一致, 限制在价格卡片内部
+		fitRatingHelpBox() {
+			const box = this.$refs.ratingHelpPop;
+			const card = document.getElementById('priceCardPlaceholder');
+			if (!box || !card) return;
+			const cardRect = card.getBoundingClientRect();
+			const anchor = box.parentElement.getBoundingClientRect();
+			const safe = 8; // 与卡片边缘保留的安全间距
+			const availW = cardRect.right - anchor.left - safe;
+			const availH = cardRect.bottom - (anchor.bottom + 4) - safe; // 4 = mt-1
+			box.style.maxWidth = Math.max(120, availW) + 'px';
+			box.style.maxHeight = Math.max(60, availH) + 'px';
 		},
 
 		// 介绍(story)框尺寸自适应: 限制在价格卡片内部, 不超出卡片边界
@@ -1071,6 +1111,7 @@ function farmCalculator() {
 			if (this.detailOpenAll) {
 				this.introOpen = false;
 				this.guowangOpen = false;
+				this.ratingHelpOpen = false;
 			}
 		},
 
@@ -1080,7 +1121,8 @@ function farmCalculator() {
 				if (!(t instanceof Element)) return false;
 				return !!(t.closest('[data-guowang-pop]') || t.closest('[data-guowang-btn]') ||
 				          t.closest('[data-intro-pop]') || t.closest('[data-intro-btn]') ||
-				          t.closest('[data-detail-pop]') || t.closest('[data-detail-btn]'));
+				          t.closest('[data-detail-pop]') || t.closest('[data-detail-btn]') ||
+			          t.closest('[data-rating-help-pop]') || t.closest('[data-rating-help-btn]'));
 			};
 			const closeAll = (e) => {
 				// 点击/滚动源在弹窗或触发按钮内部时不关闭(允许在弹窗内点击和滚动)
@@ -1088,6 +1130,7 @@ function farmCalculator() {
 				if (this.guowangOpen) this.guowangOpen = false;
 				if (this.introOpen) this.introOpen = false;
 				if (this.detailOpenAll) this.detailOpenAll = false;
+				if (this.ratingHelpOpen) this.ratingHelpOpen = false;
 			};
 			document.addEventListener('click', closeAll, false);
 			// 滚动事件不冒泡, 使用捕获阶段: 任意元素(页面或滚动容器)滚动、手指滑动导致滚动时都能捕获
@@ -1494,11 +1537,14 @@ function farmCalculator() {
 				this.fitPriceText();
 				if (this.guowangOpen) this.fitGuowangBox();
 				if (this.introOpen) this.fitIntroBox();
+				if (this.ratingHelpOpen) this.fitRatingHelpBox();
 			});
 			// 切换作物后重新判断名称是否放得下"果王历史", 并重算价格字号
 			this.$watch('currentCrop', () => this.$nextTick(() => { this.checkNameOverflow(); this.fitPriceText(); }));
 			// 价格文本变化时重算字号(极端超长的价格也能保持一行)
 			this.$watch('formattedPrice', () => this.fitPriceText());
+			// 评级离开"拉完了"时自动收起问号提示
+			this.$watch('weightRating', (nv) => { if (nv !== 'D' && this.ratingHelpOpen) this.ratingHelpOpen = false; });
 			// 果王面板打开后限制尺寸, 不超出价格卡片
 			this.$watch('guowangOpen', (nv) => {
 				if (nv) this.$nextTick(() => this.fitGuowangBox());
@@ -1714,6 +1760,7 @@ function farmCalculator() {
 			this.timeInput = '';
 			this.showMaturity = false;
 			this.guowangOpen = false;
+			this.ratingHelpOpen = false;
 			// 切换作物/分类时清掉瞬态高亮, 避免新突变列表误闪
 			this.flashTagIds = [];
 			clearTimeout(this._flashTimer);

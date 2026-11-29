@@ -636,7 +636,7 @@
 						
 						<div x-show="!currentCrop?.combat" class="flex items-center gap-0.5">
 							<img src="img/misc/fengkuangbi.png" alt="icon" class="w-10 h-10 object-contain flex-shrink-0 drop-shadow-sm">
-							<div class="text-3xl font-extrabold text-indigo-600 leading-tight" x-text="formattedPrice"></div>
+							<div x-ref="priceTextEl" class="text-3xl font-extrabold text-indigo-600 leading-tight whitespace-nowrap" x-text="formattedPrice"></div>
 						</div>
 						<!-- 重量评级(仅攻击作物): 评级框只包字母; 介绍已移入作物名称的展开面板 -->
 						<div x-cloak x-show="currentCrop?.combat" class="w-fit mt-1">
@@ -1177,6 +1177,31 @@ function farmCalculator() {
 			return total.toFixed(0);
 		},
 
+		// 经济作物价格自适应: 以最长显示(4数字+小数点+2数字+万/亿)能放进可用宽度为上限,
+		// 手机端强制一行并最大化字号; 桌面端保持 text-3xl 不变
+		fitPriceText() {
+			if (!this.currentCrop || this.currentCrop.combat) return;
+			const el = this.$refs.priceTextEl;
+			const row = el ? el.parentElement : null;
+			const icon = row ? row.querySelector('img') : null;
+			if (!el || !row || !icon) return;
+			if (window.innerWidth >= 640) {
+				el.style.fontSize = '';
+				return;
+			}
+			const availW = row.clientWidth - icon.offsetWidth - 2;   // gap-0.5 = 2px
+			if (availW <= 0) return;
+			const probe = document.createElement('span');
+			probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-weight:800;line-height:1;font-size:100px;';
+			document.body.appendChild(probe);
+			const measure = (text) => { probe.textContent = text; return probe.getBoundingClientRect().width; };
+			// 最长可能显示: 4数字+小数点+2数字+单位字; 当前串超出常规范围时也保证一行
+			const wMax = Math.max(measure('8888.88万'), measure(this.formattedPrice));
+			probe.remove();
+			if (wMax <= 0) return;
+			el.style.fontSize = Math.max(12, Math.floor(availW / wMax * 1000) / 10) + 'px';
+		},
+
 		// ========== 作战属性 getter ==========
 		get attackBaseWithWeight() {
 			if (!this.currentCrop?.combat) return 0;
@@ -1461,11 +1486,14 @@ function farmCalculator() {
 			window.addEventListener('resize', () => {
 				this.fitCropScrollArea();
 				this.checkNameOverflow();
+				this.fitPriceText();
 				if (this.guowangOpen) this.fitGuowangBox();
 				if (this.introOpen) this.fitIntroBox();
 			});
-			// 切换作物后重新判断名称是否放得下"果王历史"
-			this.$watch('currentCrop', () => this.$nextTick(() => this.checkNameOverflow()));
+			// 切换作物后重新判断名称是否放得下"果王历史", 并重算价格字号
+			this.$watch('currentCrop', () => this.$nextTick(() => { this.checkNameOverflow(); this.fitPriceText(); }));
+			// 价格文本变化时重算字号(极端超长的价格也能保持一行)
+			this.$watch('formattedPrice', () => this.fitPriceText());
 			// 果王面板打开后限制尺寸, 不超出价格卡片
 			this.$watch('guowangOpen', (nv) => {
 				if (nv) this.$nextTick(() => this.fitGuowangBox());

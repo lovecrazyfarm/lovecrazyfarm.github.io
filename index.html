@@ -564,6 +564,8 @@
 
 			<!-- 作物基础信息和输入 -->
 			<div x-cloak x-show="selectedCropId !== null" x-transition.duration.200ms><div id="priceCardPlaceholder" class="price-card-3d relative backdrop-blur-sm rounded-2xl overflow-hidden mb-6">
+				<!-- 分享等操作提示: 卡片顶部内居中 -->
+				<div x-cloak x-show="toastMsg" class="absolute top-2 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-indigo-600 text-white text-xs shadow-lg whitespace-nowrap" x-text="toastMsg"></div>
 				<!-- 果王: 手机端名称未溢出时按钮位于名称行内; 名称溢出时改为顶部居中(图片和名称下移); 电脑端保持左上角 -->
 				<div x-cloak x-show="currentCrop?.guowangInfo"
 					class="absolute top-2.5 left-1/2 -translate-x-1/2 sm:left-2.5 sm:translate-x-0 z-30 w-fit"
@@ -836,7 +838,7 @@
 							</div>
 						</template>
 					</div>
-					<div class="text-xs font-semibold uppercase tracking-wider text-gray-500 mt-1.5 flex items-center justify-center gap-2">
+					<div class="text-xs font-semibold uppercase tracking-wider text-gray-500 mt-1.5 flex items-center justify-center">
 						<span class="text-gray-700">(共</span>
 						<span class="text-gray-700 font-bold text-sm" x-text="selectedTags.length"></span>
 						<span class="text-xs font-normal text-gray-700">个突变，点击取消)</span>
@@ -977,9 +979,6 @@
 			</div>
 		</div>
 	</div>
-
-	<!-- 轻提示 (分享/操作反馈) -->
-	<div x-cloak x-show="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] px-4 py-2 rounded-full bg-indigo-600 text-white text-sm shadow-lg" x-text="toastMsg"></div>
 </div>
 <script>
 // ==================== Alpine.js 组件 ====================

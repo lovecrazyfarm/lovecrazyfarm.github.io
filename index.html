@@ -469,21 +469,31 @@
 			<div class="mb-2 pb-1">
 				<div x-show="selectedCropId === null" class="text-xs font-semibold uppercase tracking-wider text-indigo-500 mb-1.5">版本</div>
 
-				<div class="flex flex-wrap items-center gap-3">
-					<div class="flex flex-wrap items-center gap-3 flex-1 min-w-0">
+				<div class="flex flex-wrap items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
 						<template x-for="cat in categories" :key="cat.id">
-							<button @click="selectCategory(cat.id)" 
-									:class="(selectedCategory === cat.id && selectedCropId === null) ? 'bg-indigo-500 text-white shadow-lg scale-105' : 'bg-white/80 text-indigo-600 shadow-sm hover:bg-white'" 
+							<button @click="selectCategory(cat.id)"
+									:class="(selectedCategory === cat.id && selectedCropId === null) ? 'bg-indigo-500 text-white shadow-lg scale-105' : 'bg-white/80 text-indigo-600 shadow-sm hover:bg-white'"
 									class="px-5 py-1.5 rounded-3xl font-bold text-sm transition-all btn-outline hover:scale-105">
 								<span x-text="(selectedCropId !== null && cat.id === selectedCategory) ? '返回' : cat.name"></span>
 							</button>
 						</template>
 					</div>
 
-					<button @click="openHistory()" 
-							class="bg-indigo-50 text-indigo-600 px-3.5 py-1.5 rounded-3xl text-xs font-semibold shadow-sm hover:bg-indigo-100 transition-all btn-outline flex items-center gap-1 border border-indigo-100 flex-shrink-0 ml-auto">
-						计算历史
-					</button>
+					<div class="relative ml-auto" @click.outside="moreOpen = false">
+						<button type="button" @click="moreOpen = !moreOpen"
+								class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm hover:bg-indigo-100 transition-all btn-outline border border-indigo-100 cursor-pointer flex items-center gap-0.5 flex-shrink-0">
+							<span>更多</span>
+							<span class="text-[0.55rem]" x-text="moreOpen ? '▲' : '▼'"></span>
+						</button>
+						<div x-cloak x-show="moreOpen" x-transition
+							class="absolute top-full right-0 mt-1 w-36 rounded-xl bg-white border border-indigo-100 shadow-lg z-20 p-1.5">
+							<div x-show="selectedCropId !== null" @click="shareConfig(); moreOpen = false"
+									class="px-2.5 py-2 rounded-lg text-xs text-indigo-600 cursor-pointer transition-colors hover:bg-indigo-50">分享计算</div>
+							<div @click="openHistory(); moreOpen = false"
+									class="px-2.5 py-2 rounded-lg text-xs text-indigo-600 cursor-pointer transition-colors hover:bg-indigo-50">计算历史</div>
+						</div>
+					</div>
 				</div>
 			</div>
 
@@ -504,22 +514,30 @@
 						<div x-show="selectedCategory !== 'cat_attack'" class="flex items-center gap-1 flex-shrink-0">
 							<div class="relative" @click.outside="listModeOpen = false">
 								<button type="button" @click="listModeOpen = !listModeOpen"
-									class="px-2.5 py-0.5 rounded-full border border-blue-200 bg-white text-[0.65rem] text-indigo-600 outline-none focus:border-indigo-400 cursor-pointer flex items-center gap-0.5"
-									:class="listModeOpen ? 'rounded-b-none' : ''">
+									class="px-2.5 py-0.5 rounded-full border border-blue-200 bg-white text-[0.65rem] text-indigo-600 outline-none focus:border-indigo-400 cursor-pointer flex items-center gap-0.5">
 									<span x-text="{ default: '默认', value: '价值↓', valuePlus: '价值↓+' }[listMode] || '默认'"></span>
 									<span class="text-[0.55rem]" x-text="listModeOpen ? '▲' : '▼'"></span>
 								</button>
 								<div x-cloak x-show="listModeOpen" x-transition
-									class="absolute top-[calc(100%-1px)] left-0 w-full rounded-t-none rounded-b-2xl bg-white border border-blue-200 shadow-lg z-20 overflow-hidden">
+									class="absolute top-full left-0 mt-1 w-28 rounded-xl bg-white border border-blue-200 shadow-lg z-20 p-1.5">
 									<div @click="listMode = 'default'; listModeOpen = false"
-										class="px-2 py-1.5 text-[0.65rem] text-indigo-600 whitespace-nowrap cursor-pointer transition-colors"
-										:class="listMode === 'default' ? 'bg-indigo-50 font-semibold' : 'hover:bg-indigo-50'">默认</div>
+										class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
+										:class="listMode === 'default' ? 'bg-indigo-50 text-indigo-600 font-semibold' : 'text-slate-600 hover:bg-indigo-50'">
+										<span>默认</span>
+										<svg x-show="listMode === 'default'" class="w-3.5 h-3.5 flex-shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+									</div>
 									<div @click="listMode = 'value'; listModeOpen = false"
-										class="px-2 py-1.5 text-[0.65rem] text-indigo-600 whitespace-nowrap cursor-pointer transition-colors"
-										:class="listMode === 'value' ? 'bg-indigo-50 font-semibold' : 'hover:bg-indigo-50'">价值↓</div>
+										class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
+										:class="listMode === 'value' ? 'bg-indigo-50 text-indigo-600 font-semibold' : 'text-slate-600 hover:bg-indigo-50'">
+										<span>价值↓</span>
+										<svg x-show="listMode === 'value'" class="w-3.5 h-3.5 flex-shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+									</div>
 									<div @click="listMode = 'valuePlus'; listModeOpen = false"
-										class="px-2 py-1.5 text-[0.65rem] text-indigo-600 whitespace-nowrap cursor-pointer transition-colors"
-										:class="listMode === 'valuePlus' ? 'bg-indigo-50 font-semibold' : 'hover:bg-indigo-50'">价值↓+</div>
+										class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
+										:class="listMode === 'valuePlus' ? 'bg-indigo-50 text-indigo-600 font-semibold' : 'text-slate-600 hover:bg-indigo-50'">
+										<span>价值↓+</span>
+										<svg x-show="listMode === 'valuePlus'" class="w-3.5 h-3.5 flex-shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+									</div>
 								</div>
 							</div>
 						</div>
@@ -812,7 +830,7 @@
 				<div x-cloak x-show="selectedTags.length > 0" class="px-4 pt-1 pb-2.5 order-3 sm:order-none">
 					<div class="flex flex-wrap gap-2 justify-center">
 						<template x-for="tag in selectedTags" :key="tag.id">
-							<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-1 rounded-[13px]	 text-xs font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :class="flashTagIds.includes(tag.id) ? 'tag-flash' : ''" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
+							<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-1 rounded-[13px]	 text-xs font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
 								<span x-text="tag.name"></span>
 								<span x-show="tag.combat" class="text-[0.6rem]">⚔</span>
 							</div>
@@ -823,6 +841,13 @@
 						<span class="text-gray-700 font-bold text-sm" x-text="selectedTags.length"></span>
 						<span class="text-xs font-normal text-gray-700">个突变，点击取消)</span>
 					</div>
+				</div>
+				<!-- 卡片角落操作: 清空(右下) / 恢复上次(底部居中, 仅本会话改动过突变后显示) -->
+				<div x-cloak x-show="selectedTags.length > 0" @click="clearAllTags()"
+					class="absolute bottom-2.5 right-3 z-10 px-2.5 py-1 text-[0.65rem] bg-white text-indigo-600 border border-indigo-200 rounded-full hover:bg-indigo-50 transition-colors cursor-pointer select-none">清空</div>
+				<div x-cloak x-show="canRestoreLast" class="pb-2.5 flex justify-center">
+					<button type="button" @click="restoreLastTags()"
+						class="px-2.5 py-1 text-[0.65rem] bg-white text-indigo-600 border border-indigo-200 rounded-full hover:bg-indigo-50 transition-colors cursor-pointer select-none">恢复上次</button>
 				</div>
 			</div>
 			</div>
@@ -952,9 +977,15 @@
 			</div>
 		</div>
 	</div>
+
+	<!-- 轻提示 (分享/操作反馈) -->
+	<div x-cloak x-show="toastMsg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] px-4 py-2 rounded-full bg-indigo-600 text-white text-sm shadow-lg" x-text="toastMsg"></div>
 </div>
 <script>
 // ==================== Alpine.js 组件 ====================
+// 分享链接固定指向正式域名 (无论页面从何处打开, 复制的都是公网可访问的链接)
+const SHARE_BASE = 'https://fknc666.cn/index.html';
+
 function farmCalculator() {
 	return {
 		categories: categories,
@@ -979,6 +1010,11 @@ function farmCalculator() {
 		quickSelectMax: false,
 		listMode: 'default',      // 作物列表模式: 'default' 默认排序 | 'value' 价值↓(满重0突变价格) | 'valuePlus' 价值↓+(计入专属突变+专属图片+点进自动勾选专属)
 		listModeOpen: false,      // 排序下拉面板展开状态
+		moreOpen: false,          // "更多"下拉面板展开状态
+		lastCombo: [],            // 当前作物上次保存的突变组合
+		tagTouched: false,        // 本会话是否改动过突变: 刚从列表进入为 false, 不显示"恢复上次"
+		toastMsg: '',
+		_toastTimer: null,
 
 		historyOpen: false,
 		historyList: [],
@@ -1574,6 +1610,7 @@ function farmCalculator() {
 		},
 
 		init() {
+			this.restoreFromHash();
 			this.renderUnselectedTags();
 			this.loadHistory();
 			this.loadStars();
@@ -1687,6 +1724,8 @@ function farmCalculator() {
 					const excl = this.exclusiveTagOf(real);
 					if (excl) this.checkedTags.set(excl.id, true);
 				}
+				this.lastCombo = this.loadLastCombo(real.id);
+				this.tagTouched = false;   // 刚从列表进入尚未改动, 不显示"恢复上次"
 				this.introOpen = false;
 				this.detailOpenAll = false;
 			}
@@ -2104,6 +2143,7 @@ function farmCalculator() {
 			}
 			
 			this.checkedTags = newMap;
+			this.tagTouched = true;
 
 			// 瞬态高亮: 刚操作的突变 + 被联动取消的突变(互斥/合成) 一并闪现, 动画结束后恢复原样式
 			this.flashTagIds = [...new Set([tagId, ...autoCancelled])];
@@ -2118,6 +2158,7 @@ function farmCalculator() {
 			this.recordPriceChange();
 
 			this.recordHistory();
+			this.saveLastTags();
 		},
 
 		renderUnselectedTags() {
@@ -2374,8 +2415,10 @@ function farmCalculator() {
 				}
 			}
 		
+			this.tagTouched = true;
 			this.renderUnselectedTags();
 			this.recordPriceChange();
+			this.saveLastTags();
 		},
 
 		loadHistory() {
@@ -2494,6 +2537,109 @@ function farmCalculator() {
 			if (!confirm('确定要清空全部计算历史吗？')) return;
 			this.historyList = [];
 			this.saveHistory();
+		},
+
+		// ========== 一键清空 / 恢复上次组合 ==========
+		clearAllTags() {
+			if (!this.currentCrop) return;
+			const nm = new Map();
+			this.getUniqueTagIds(this.currentCrop).forEach(tid => nm.set(tid, false));
+			this.checkedTags = nm;
+			this.tagTouched = true;
+		},
+
+		loadLastCombo(cropId) {
+			try {
+				const store = JSON.parse(localStorage.getItem('farmLastTags') || '{}');
+				const ids = store[cropId] || [];
+				return ids.filter(id => this.getUniqueTagIds(this.currentCrop).includes(id));
+			} catch (e) { return []; }
+		},
+
+		saveLastTags() {
+			if (!this.currentCrop) return;
+			const checked = this.getUniqueTagIds(this.currentCrop).filter(id => this.checkedTags.get(id) === true);
+			// 空组合不覆盖存档: 清空/取消后仍可"恢复上次"找回
+			if (checked.length === 0) return;
+			try {
+				const store = JSON.parse(localStorage.getItem('farmLastTags') || '{}');
+				store[this.currentCrop.id] = checked;
+				localStorage.setItem('farmLastTags', JSON.stringify(store));
+				this.lastCombo = checked;
+			} catch (e) { console.error('保存上次组合失败', e); }
+		},
+
+		get canRestoreLast() {
+			if (!this.currentCrop || !this.tagTouched || this.lastCombo.length === 0) return false;
+			const current = this.getUniqueTagIds(this.currentCrop).filter(id => this.checkedTags.get(id) === true).sort();
+			return JSON.stringify(current) !== JSON.stringify([...this.lastCombo].sort());
+		},
+
+		restoreLastTags() {
+			if (!this.currentCrop || this.lastCombo.length === 0) return;
+			const nm = new Map();
+			this.getUniqueTagIds(this.currentCrop).forEach(tid => nm.set(tid, false));
+			this.lastCombo.forEach(id => nm.set(id, true));
+			this.checkedTags = nm;
+		},
+
+		// ========== 分享配置链接 ==========
+		shareConfig() {
+			if (!this.currentCrop) return;
+			const payload = {
+				c: this.currentCrop.id,
+				w: this.weightInput,
+				p: this.percentInput,
+				t: this.timeInput,
+				g: this.getUniqueTagIds(this.currentCrop).filter(id => this.checkedTags.get(id) === true),
+			};
+			// 链接固定用正式域名, 换域名时只需改 SHARE_BASE 常量
+			const url = SHARE_BASE + '#c=' + encodeURIComponent(btoa(JSON.stringify(payload)));
+			this.copyText(url);
+		},
+
+		async copyText(text) {
+			try {
+				await navigator.clipboard.writeText(text);
+				this.showToast('分享链接已复制, 快发给好友吧');
+			} catch (e) {
+				const ta = document.createElement('textarea');
+				ta.value = text;
+				ta.style.cssText = 'position:fixed;opacity:0;';
+				document.body.appendChild(ta);
+				ta.select();
+				try {
+					document.execCommand('copy');
+					this.showToast('分享链接已复制, 快发给好友吧');
+				} catch (e2) {
+					this.showToast('复制失败, 请手动复制地址栏链接');
+				}
+				ta.remove();
+			}
+		},
+
+		showToast(msg) {
+			this.toastMsg = msg;
+			clearTimeout(this._toastTimer);
+			this._toastTimer = setTimeout(() => { this.toastMsg = ''; }, 2200);
+		},
+
+		// 从分享链接还原配置: #c=base64({c:作物id, w:重量, p:占比, t:时间, g:已勾突变})
+		restoreFromHash() {
+			const m = location.hash.match(/^#c=(.+)$/);
+			if (!m) return;
+			try {
+				const p = JSON.parse(atob(decodeURIComponent(m[1])));
+				const crop = itemsData.find(c => c.id === p.c);
+				if (!crop) return;
+				this.selectCategory(crop.categories.includes('cat_attack') ? 'cat_attack' : 'cat_putong');
+				this.selectCrop(crop);
+				if (p.w) this.weightInput = String(p.w);
+				if (p.p) this.percentInput = String(p.p);
+				if (p.t) this.timeInput = String(p.t);
+				(p.g || []).forEach(id => { if (this.checkedTags.has(id)) this.checkedTags.set(id, true); });
+				this.showMaturity = false;
+			} catch (e) { console.error('分享链接解析失败', e); }
 		},
 
 		

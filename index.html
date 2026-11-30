@@ -97,13 +97,16 @@
 		
 		/* 滚动容器化: 文档本体锁死, 由页面容器承担滚动 — iOS Safari 主文档橡皮筋回弹无法用 CSS 关闭, 换内部容器滚动即无回弹 */
 		html, body { height: 100%; overflow: hidden; }
+		/* dvh = 动态视口高度: 地址栏收起/展开时容器高度实时跟随, 避免滚到底后底部留出一段空白 */
+		@supports (height: 100dvh) {
+			html, body { height: 100dvh; }
+		}
 
 		/* 禁止移动端捏合/双击缩放, 保留滚动 (部分浏览器忽略 viewport 的 user-scalable=no) */
-		html, body { touch-action: pan-x pan-y; }
+		html, body { touch-action: pan-y; }
 
 		/* 禁止滚动回弹(果冻感/橡皮筋)与下拉刷新, 滚到头即停 */
 		html, body { overscroll-behavior: none; }
-		.no-scrollbar { overscroll-behavior: contain; }
 		
 		.horizontal-input-group {
 			display: flex;
@@ -342,7 +345,7 @@
 </head>
 <body class="bg-gradient-to-br from-blue-50 to-indigo-100 font-sans antialiased overflow-hidden h-full p-1 sm:p-6">
 
-<div x-data="farmCalculator()" x-init="init()" class="max-w-[950px] w-full mx-auto relative z-10 h-full overflow-y-auto overscroll-contain">
+<div x-data="farmCalculator()" x-init="init()" class="max-w-[950px] w-full mx-auto relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar">
 	<!-- 页面轮廓开始 -->
 	<div class="rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
 		<!-- 页面顶部标题区 -->
@@ -840,7 +843,7 @@
 				<div x-cloak x-show="selectedTags.length > 0" class="px-4 pt-1 pb-2.5 order-3 sm:order-none">
 					<div class="flex flex-wrap gap-2 justify-center">
 						<template x-for="tag in selectedTags" :key="tag.id">
-							<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-1 rounded-[13px]	 text-xs font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
+							<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-1 rounded-[13px]	 text-xs font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :class="flashTagIds.includes(tag.id) ? 'tag-flash' : ''" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
 								<span x-text="tag.name"></span>
 								<span x-show="tag.combat" class="text-[0.6rem]">⚔</span>
 							</div>

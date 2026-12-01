@@ -254,7 +254,7 @@ const itemsData = [
 
 	{ id: 'item_mianhua', name: '棉花', basePrice: 2578.4733, maxWeight: 5.2, growthSpeed: 200, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.YHT.color, priority: FC.YHT.priority,
 		guowangInfo:{lines:[{date:'2026-08-16', t1:'1.2亿', t100:'6133万'}]}},
-	{ id: 'item_baicai', name: '白菜', basePrice: 579.7213, maxWeight: 10.2, growthSpeed: 80, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.YHT.color, priority: FC.YHT.priority },
+	{ id: 'item_baicai', name: '白菜', basePrice: 579.8508, maxWeight: 10.2, growthSpeed: 80, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.YHT.color, priority: FC.YHT.priority },
 	{ id: 'item_li', name: '梨', basePrice: 484.155, maxWeight: 13.6, growthSpeed: 75, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.YHT.color, priority: FC.YHT.priority },
 	{ id: 'item_xigua', name: '西瓜', basePrice: 10.7111, maxWeight: 170, growthSpeed: 6, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_xigua', 'group_activity'], fillColor: FC.YHT.color, priority: FC.YHT.priority, mutImage: 'img/crops/item_xigua_fangxing.png',
 		guowangInfo:{lines:[{date:'2026-01-25', t1:'7598万', t100:'4102万'}, {date:'2026-04-05', t1:'7968万', t100:'2876万'}]}},

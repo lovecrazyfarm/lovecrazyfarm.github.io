@@ -517,7 +517,7 @@
 						<input type="text" 
 							x-model="cropSearch" 
 							placeholder="搜索作物" 
-							class="px-3 py-1.5 pr-8 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 w-28 sm:w-36 transition-all">
+							class="px-3 py-0.5 pr-8 leading-none rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 w-28 sm:w-36 transition-all">
 						<button x-cloak x-show="cropSearch" @click="cropSearch = ''"
 								class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
 							&times;
@@ -575,7 +575,7 @@
 			</div>
 
 			<!-- 作物基础信息和输入 -->
-			<div x-cloak x-show="selectedCropId !== null" x-transition.duration.200ms><div id="priceCardPlaceholder" class="price-card-3d relative backdrop-blur-sm rounded-2xl overflow-hidden mb-6">
+			<div x-cloak :class="selectedCropId !== null ? '' : 'hidden'"><div id="priceCardPlaceholder" class="price-card-3d relative backdrop-blur-sm rounded-2xl overflow-hidden mb-6">
 				<!-- 果王: 手机端名称未溢出时按钮位于名称行内; 名称溢出时改为顶部居中(图片和名称下移); 电脑端保持左上角 -->
 				<div x-cloak x-show="currentCrop?.guowangInfo"
 					class="absolute top-2.5 left-1/2 -translate-x-1/2 sm:left-2.5 sm:translate-x-0 z-30 w-fit"
@@ -839,7 +839,7 @@
 					</div>
 				</div>
 				
-				<div x-cloak x-show="selectedTags.length > 0" class="px-4 pt-1 pb-2.5 order-3 sm:order-none">
+				<div x-cloak :class="selectedTags.length > 0 ? '' : 'hidden'" class="px-4 pt-1 pb-2.5 order-3 sm:order-none">
 					<div class="flex flex-wrap gap-2 justify-center">
 						<template x-for="tag in selectedTags" :key="tag.id">
 							<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-1 rounded-[13px]	 text-xs font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :class="flashTagIds.includes(tag.id) ? 'tag-flash' : ''" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
@@ -855,9 +855,9 @@
 					</div>
 				</div>
 				<!-- 卡片角落操作: 清空(右下) / 恢复上次(底部居中, 仅本会话改动过突变后显示) -->
-				<div x-cloak x-show="selectedTags.length > 0" @click="clearAllTags()"
+				<div x-cloak :class="selectedTags.length > 0 ? '' : 'hidden'" @click="clearAllTags()"
 					class="absolute bottom-2.5 right-3 z-10 px-2.5 py-1 text-[0.65rem] bg-white text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer select-none">清空</div>
-				<div x-cloak x-show="canRestoreLast" class="pb-2.5 flex justify-center">
+				<div x-cloak :class="canRestoreLast ? '' : 'hidden'" class="pb-2.5 flex justify-center">
 					<button type="button" @click="restoreLastTags()"
 						class="px-2.5 py-1 text-[0.65rem] bg-white text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer select-none">恢复上次</button>
 				</div>
@@ -869,7 +869,7 @@
 			<div x-cloak x-show="selectedCropId !== null && currentCrop?.combat" x-transition class="mb-2 text-xs text-rose-500 flex items-center gap-1"></div>
 
 			<!-- 可选突变 -->
-			<div x-cloak x-show="selectedCropId !== null" x-transition.duration.200ms class="mb-6 pb-4">
+			<div x-cloak :class="selectedCropId !== null ? '' : 'hidden'" class="mb-6 pb-4">
 				<div id="unselectedTagsContainer" class="space-y-4"></div>
 			</div>
 
@@ -1023,6 +1023,8 @@ function farmCalculator() {
 		listMode: 'default',      // 作物列表模式: 'default' 默认排序 | 'value' 价值↓(满重0突变价格) | 'valuePlus' 价值↓+(计入专属突变+专属图片+点进自动勾选专属)
 		listModeOpen: false,      // 排序下拉面板展开状态
 		suanguoOpen: false,          // "算过"下拉面板(分享计算/计算历史)展开状态
+		hupoOn: true,             // 琥珀解锁勾选框 (经济作物): 勾选=琥珀参与计算
+		czOn: true,               // 橙钻解锁勾选框: 需琥珀先勾选才显示; 琥珀+橙钻同时勾选时两者都参与
 		lastCombo: [],            // 当前作物上次保存的突变组合
 		tagTouched: false,        // 本会话是否改动过突变: 刚从列表进入为 false, 不显示"恢复上次"
 		toastMsg: '',
@@ -1240,15 +1242,21 @@ function farmCalculator() {
 			const allTags = this.getAllTags();
 			const allLevel0 = allTags.filter(t => t.level === 0);
 			const unselected = allTags.filter(tag => this.checkedTags.get(tag.id) !== true);
+			// 琥珀/橙钻解锁开关: 未解锁时不出现在可选突变列表
+			const unlockable = unselected.filter(tag => {
+				if (tag.id === 'hupo2') return this.hupoOn;
+				if (tag.id === 'chengzuan2') return this.hupoOn && this.czOn;
+				return true;
+			});
 			const sortFn = (a, b) => {
 				if (a.priority !== b.priority) return a.priority - b.priority;
 				return b.times - a.times;
 			};
-			const unselectedLevel0 = unselected.filter(t => t.level === 0).sort(sortFn);
-			
+			const unselectedLevel0 = unlockable.filter(t => t.level === 0).sort(sortFn);
+
 			const level0 = unselectedLevel0.length === allLevel0.length ? unselectedLevel0 : [];
-			const level1 = unselected.filter(t => t.level === 1).sort(sortFn);
-			const level2 = unselected.filter(t => t.level === 2).sort(sortFn);
+			const level1 = unlockable.filter(t => t.level === 1).sort(sortFn);
+			const level2 = unlockable.filter(t => t.level === 2).sort(sortFn);
 			return { level0, level1, level2 };
 		},
 
@@ -1740,6 +1748,8 @@ function farmCalculator() {
 				this.tagTouched = false;   // 刚从列表进入尚未改动, 不显示"恢复上次"
 				this.introOpen = false;
 				this.detailOpenAll = false;
+				// 琥珀/橙钻解锁开关: 新作物按当前勾选框状态自动带上
+				if (!real.combat) this.applyHupoCz();
 			}
 			this.$nextTick(() => {
 				if (this.selectedCropId !== null) { this.fitTimeInputs(); } else { this.fitCropScrollArea(); }
@@ -2109,7 +2119,7 @@ function farmCalculator() {
 						if (newMap.get(compositeId) === true) continue;
 						
 						const allChildrenChecked = def.synthesis.every(child => newMap.get(child) === true);
-						if (allChildrenChecked) {
+						if (allChildrenChecked && this.czUnlockable(compositeId)) {
 							newMap.set(compositeId, true);
 							newlySynthesized.push({ compositeId, def });
 							changed = true;
@@ -2171,6 +2181,8 @@ function farmCalculator() {
 
 			this.recordHistory();
 			this.saveLastTags();
+			// 琥珀被合成消耗/解除时, 同步勾选框显示
+			this.syncHupoCz();
 		},
 
 		renderUnselectedTags() {
@@ -2198,6 +2210,15 @@ function farmCalculator() {
 						<label class="flex items-center gap-1 text-xs text-indigo-500 cursor-pointer">
 							<input type="checkbox" x-model="quickSelectMax" class="w-3.5 h-3.5 text-indigo-500 rounded border-indigo-300 focus:ring-indigo-400 cursor-pointer">
 							<span>拉满</span>
+						</label>
+						<span class="text-gray-300">|</span>
+						<label class="flex items-center gap-1 text-xs text-indigo-500 cursor-pointer">
+							<input type="checkbox" :checked="hupoOn" @change="hupoOn = $event.target.checked; if (hupoOn) czOn = true; applyHupoCz()" class="w-3.5 h-3.5 text-indigo-500 rounded border-indigo-300 focus:ring-indigo-400 cursor-pointer">
+							<span>琥珀</span>
+						</label>
+						<label x-show="hupoOn" class="flex items-center gap-1 text-xs text-indigo-500 cursor-pointer">
+							<input type="checkbox" x-model="czOn" @change="applyHupoCz()" class="w-3.5 h-3.5 text-indigo-500 rounded border-indigo-300 focus:ring-indigo-400 cursor-pointer">
+							<span>橙钻</span>
 						</label>
 					`;
 				}
@@ -2306,7 +2327,7 @@ function farmCalculator() {
 						if (conflict) continue;
 						
 						const allChildrenChecked = def.synthesis.every(child => this.checkedTags.get(child) === true);
-						if (allChildrenChecked) {
+						if (allChildrenChecked && this.czUnlockable(compositeId)) {
 							this.checkedTags.set(compositeId, true);
 							changed = true;
 						}
@@ -2396,7 +2417,7 @@ function farmCalculator() {
 						if (conflict) continue;
 						
 						const allChildrenChecked = def.synthesis.every(child => this.checkedTags.get(child) === true);
-						if (allChildrenChecked) {
+						if (allChildrenChecked && this.czUnlockable(compositeId)) {
 							this.checkedTags.set(compositeId, true);
 							changed = true;
 						}
@@ -2431,6 +2452,8 @@ function farmCalculator() {
 			this.renderUnselectedTags();
 			this.recordPriceChange();
 			this.saveLastTags();
+			// 一键优选后同步琥珀/橙钻勾选框显示
+			this.syncHupoCz();
 		},
 
 		loadHistory() {
@@ -2558,6 +2581,40 @@ function farmCalculator() {
 			this.getUniqueTagIds(this.currentCrop).forEach(tid => nm.set(tid, false));
 			this.checkedTags = nm;
 			this.tagTouched = true;
+			// 同步刷新下方突变列表与价格 (toggleTag 亦调用二者)
+			this.renderUnselectedTags();
+			this.recordPriceChange();
+		},
+
+		// 琥珀/橙钻解锁开关 → 同步到实际勾选状态 (直接设置, 不走 toggleTag 的合成/消耗逻辑)
+		applyHupoCz() {
+			if (!this.currentCrop || this.currentCrop.combat) return;
+			const nm = new Map(this.checkedTags);
+			if (this.hupoOn) {
+				nm.set('hupo2', true);
+				nm.set('chengzuan2', !!this.czOn);
+			} else {
+				nm.set('hupo2', false);
+				nm.set('chengzuan2', false);
+			}
+			this.checkedTags = nm;
+			this.tagTouched = true;
+			this.renderUnselectedTags();
+			this.recordPriceChange();
+		},
+
+		// 突变实际状态 → 回写琥珀/橙钻勾选框显示
+		syncHupoCz() {
+			if (!this.currentCrop || this.currentCrop.combat) return;
+			this.hupoOn = this.checkedTags.get('hupo2') === true;
+			this.czOn = this.hupoOn && this.checkedTags.get('chengzuan2') === true;
+		},
+
+		// 琥珀/橙钻解锁检查: 未解锁时合成产物不自动勾选 (潮湿+生机→琥珀, 亮晶晶+琥珀→橙钻)
+		czUnlockable(compositeId) {
+			if (compositeId === 'hupo2') return this.hupoOn;
+			if (compositeId === 'chengzuan2') return this.hupoOn && this.czOn;
+			return true;
 		},
 
 		loadLastCombo(cropId) {
@@ -2593,6 +2650,12 @@ function farmCalculator() {
 			this.getUniqueTagIds(this.currentCrop).forEach(tid => nm.set(tid, false));
 			this.lastCombo.forEach(id => nm.set(id, true));
 			this.checkedTags = nm;
+			// 恢复琥珀/橙钻时同步解锁勾选框
+			if (nm.get('hupo2')) this.hupoOn = true;
+			if (nm.get('chengzuan2')) { this.hupoOn = true; this.czOn = true; }
+			// 突变列表与价格同步回退
+			this.renderUnselectedTags();
+			this.recordPriceChange();
 		},
 
 		// ========== 分享配置链接 ==========

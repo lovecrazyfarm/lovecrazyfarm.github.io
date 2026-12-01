@@ -1748,8 +1748,8 @@ function farmCalculator() {
 				this.tagTouched = false;   // 刚从列表进入尚未改动, 不显示"恢复上次"
 				this.introOpen = false;
 				this.detailOpenAll = false;
-				// 琥珀/橙钻解锁开关: 新作物按当前勾选框状态自动带上
-				if (!real.combat) this.applyHupoCz();
+				// 琥珀/橙钻"解锁"开关只做解锁, 进入计算页时不再自动把琥珀/橙钻选进组合;
+				// 候选列表在 renderUnselectedTags 中按解锁状态显示, 是否选中由合成/手动决定
 			}
 			this.$nextTick(() => {
 				if (this.selectedCropId !== null) { this.fitTimeInputs(); } else { this.fitCropScrollArea(); }
@@ -2586,28 +2586,30 @@ function farmCalculator() {
 			this.recordPriceChange();
 		},
 
-		// 琥珀/橙钻解锁开关 → 同步到实际勾选状态 (直接设置, 不走 toggleTag 的合成/消耗逻辑)
+		// 琥珀/橙钻"解锁"开关 -> 只决定"是否参与/是否可选", 勾选不代表自动选中:
+		// 关闭解锁时撤销已选中的琥珀/橙钻; 打开解锁时不主动添加, 是否进入组合
+		// 由合成逻辑(czUnlockable)或用户手动点选决定。
 		applyHupoCz() {
 			if (!this.currentCrop || this.currentCrop.combat) return;
 			const nm = new Map(this.checkedTags);
-			if (this.hupoOn) {
-				nm.set('hupo2', true);
-				nm.set('chengzuan2', !!this.czOn);
-			} else {
-				nm.set('hupo2', false);
-				nm.set('chengzuan2', false);
-			}
+			if (!this.hupoOn) { nm.set('hupo2', false); nm.set('chengzuan2', false); }
+			else if (!this.czOn) { nm.set('chengzuan2', false); }
 			this.checkedTags = nm;
 			this.tagTouched = true;
 			this.renderUnselectedTags();
 			this.recordPriceChange();
 		},
 
-		// 突变实际状态 → 回写琥珀/橙钻勾选框显示
+		// 一致性清理: 被锁定(未解锁)的突变不得残留在已选组合中。
+		// 解锁开关是独立用户状态, 不再由实际勾选状态反推覆盖。
 		syncHupoCz() {
 			if (!this.currentCrop || this.currentCrop.combat) return;
-			this.hupoOn = this.checkedTags.get('hupo2') === true;
-			this.czOn = this.hupoOn && this.checkedTags.get('chengzuan2') === true;
+			if (!this.hupoOn || !this.czOn) {
+				const nm = new Map(this.checkedTags);
+				if (!this.hupoOn) { nm.set('hupo2', false); nm.set('chengzuan2', false); }
+				else if (!this.czOn) { nm.set('chengzuan2', false); }
+				this.checkedTags = nm;
+			}
 		},
 
 		// 琥珀/橙钻解锁检查: 未解锁时合成产物不自动勾选 (潮湿+生机→琥珀, 亮晶晶+琥珀→橙钻)

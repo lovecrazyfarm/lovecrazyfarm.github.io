@@ -136,7 +136,7 @@ const exclusiveGroups = [
 // mutImage(可缺省): 专属突变作物图片 — 计算页勾选专属突变或列表"全部"模式时替换显示, 取消/其他模式回原图
 const itemsData = [
 	// 幻彩
-	{ id: 'item_fengshu', name: '枫树', basePrice: 9715.9487, maxWeight: 20.4, growthSpeed: 0, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.HYH.color, priority: FC.HYH.priority,
+	{ id: 'item_fengshu', name: '枫树', basePrice: 9734.8052, maxWeight: 20.4, growthSpeed: 0, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.HYH.color, priority: FC.HYH.priority,
 	},
 	{ id: 'item_xuelian', name: '雪莲', basePrice: 56996.64, maxWeight: 10.2, growthSpeed: 2400, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.HYH.color, priority: FC.HYH.priority,
 		story:{body:'疑似幻月花的改良版'},

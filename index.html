@@ -94,6 +94,9 @@
 		}
 		
 		.content-bg { background: #fefef7; }
+
+		/* 搜索框占位文本居中 (输入文字仍左对齐) */
+		.search-input::placeholder { text-align: center; }
 		
 		/* 滚动容器化: 文档本体锁死, 由页面容器承担滚动 — iOS Safari 主文档橡皮筋回弹无法用 CSS 关闭, 换内部容器滚动即无回弹 */
 		html, body { height: 100%; overflow: hidden; }
@@ -516,7 +519,7 @@
 						<input type="text" 
 							x-model="cropSearch" 
 							placeholder="搜索作物" 
-							class="px-3 py-0.5 pr-8 leading-none rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 w-28 sm:w-36 transition-all">
+							class="search-input px-3 py-0.5 pr-8 leading-none rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 w-28 sm:w-36 transition-all">
 						<button x-cloak x-show="cropSearch" @click="cropSearch = ''"
 								class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
 							&times;

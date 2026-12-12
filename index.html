@@ -69,7 +69,17 @@
 		/* 尊重系统「减弱动态效果」偏好 */
 		@media (prefers-reduced-motion: reduce) {
 			.crop-card-anim { animation: none; }
+			.calc-enter, .calc-enter-2 { animation: none; }
 		}
+
+		/* 进入计算页过渡: 点击作物进入时, 价格卡整体自下方上浮淡入, 突变区稍延迟级联淡入;
+		   从列表切回计算页(容器由 hidden 变可见)时动画自动重放, 无需额外 JS 时序 */
+		@keyframes calcEnter {
+			0% { opacity: 0; transform: translateY(24px) scale(.975); }
+			100% { opacity: 1; transform: translateY(0) scale(1); }
+		}
+		.calc-enter { animation: calcEnter .44s cubic-bezier(.4,0,.2,1) both; will-change: transform, opacity; }
+		.calc-enter-2 { animation: calcEnter .44s cubic-bezier(.4,0,.2,1) .12s both; will-change: transform, opacity; }
 		
 		@keyframes twinkle {
 			0%, 100% { opacity: 0.3; }
@@ -589,7 +599,7 @@
 			</div>
 
 			<!-- 作物基础信息和输入 -->
-			<div x-cloak :class="selectedCropId !== null ? '' : 'hidden'"><div id="priceCardPlaceholder" class="price-card-3d relative backdrop-blur-sm rounded-2xl overflow-hidden mb-6">
+			<div x-cloak :class="selectedCropId !== null ? 'calc-enter' : 'hidden'"><div id="priceCardPlaceholder" class="price-card-3d relative backdrop-blur-sm rounded-2xl overflow-hidden mb-6">
 				<!-- 果王: 手机端名称未溢出时按钮位于名称行内; 名称溢出时改为顶部居中(图片和名称下移); 电脑端保持左上角 -->
 				<div x-cloak x-show="currentCrop?.guowangInfo"
 					class="absolute top-2.5 left-1/2 -translate-x-1/2 sm:left-2.5 sm:translate-x-0 z-30 w-fit"
@@ -883,7 +893,7 @@
 			<div x-cloak x-show="selectedCropId !== null && currentCrop?.combat" x-transition class="mb-2 text-xs text-rose-500 flex items-center gap-1"></div>
 
 			<!-- 可选突变 -->
-			<div x-cloak :class="selectedCropId !== null ? '' : 'hidden'" class="mb-6 pb-4">
+			<div x-cloak :class="selectedCropId !== null ? 'calc-enter-2' : 'hidden'" class="mb-6 pb-4">
 				<div id="unselectedTagsContainer" class="space-y-4"></div>
 			</div>
 

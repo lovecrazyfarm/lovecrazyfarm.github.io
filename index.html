@@ -2225,6 +2225,8 @@ function farmCalculator() {
 												this.saveLastTags();
 												// 琥珀被合成消耗/解除时, 同步勾选框显示
 												this.syncHupoCz();
+												// 同步"优选"/"拉满"/"近期"勾选框: 突变被全部取消时自动去掉勾选
+												this.syncCheckboxState();
 								},
 
 								renderUnselectedTags() {
@@ -2798,6 +2800,32 @@ function farmCalculator() {
 																if (!this.hupoOn) { nm.set('hupo2', false); nm.set('chengzuan2', false); }
 																else if (!this.czOn) { nm.set('chengzuan2', false); }
 																this.checkedTags = nm;
+												}
+								},
+								// 同步"优选"/"拉满"/"近期"勾选框状态: 当其突变集全部被用户手动取消时, 自动取消勾选
+								// 判断依据: 当前值仍等于开启后快照值的突变数量; 为 0 则说明用户已把该预设的突变全部取消, 应取消勾选
+								syncCheckboxState() {
+												// 优选: 当前值仍等于优选后快照值的突变数量
+												if (this.quickSelectOn && this.quickSelectAfter) {
+																let stillOn = 0;
+																for (const [tid, afterVal] of this.quickSelectAfter) {
+																				if (afterVal === true && this.checkedTags.get(tid) === true) { stillOn++; break; }
+																}
+																if (stillOn === 0) { this.quickSelectOn = false; this.quickSelectBefore = null; this.quickSelectAfter = null; this.quickSelectMax = false; this.quickSelectMaxBefore = null; this.quickSelectMaxAfter = null; }
+												}
+												// 拉满: 当前值仍等于拉满后快照值的突变数量
+												if (this.quickSelectMax && this.quickSelectMaxAfter) {
+																let stillOn = 0;
+																for (const [tid, afterVal] of this.quickSelectMaxAfter) {
+																				if (afterVal === true && this.checkedTags.get(tid) === true) { stillOn++; break; }
+																}
+																if (stillOn === 0) { this.quickSelectMax = false; this.quickSelectMaxBefore = null; this.quickSelectMaxAfter = null; }
+												}
+												// 近期: huoshaoyun2 或 jiguang2 仍有一勾选则保留勾选, 否则取消
+												if (this.recentActivityOn) {
+																const h = this.checkedTags.get('huoshaoyun2') === true;
+																const j = this.checkedTags.get('jiguang2') === true;
+																if (!h && !j) { this.recentActivityOn = false; this.recentActivityBackup = null; }
 												}
 								},
 

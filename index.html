@@ -1053,7 +1053,7 @@ function farmCalculator() {
 								quickSelectMaxBefore: null, // "拉满"开启前的突变快照
 								quickSelectMaxAfter: null,  // "拉满"开启后的突变快照
 								quickSelectOn: false,
-								recentActivityOn: false,   // 活动突变"近期"勾选框: 勾选=选中 huoshaoyun2 / jiguang2
+								recentActivityOn: false,   // 活动突变"近期"勾选框: 勾选=选中
 								recentActivityBackup: null,
 								inputsCollapsed: false,       // 手机端: 已选突变>10个时自动收起占比/时间栏
 								inputsManuallyExpanded: false, // 用户点"更多"后手动展开覆盖自动收起; 突变≤10个时自动复位
@@ -2336,7 +2336,7 @@ function farmCalculator() {
 												// 活动突变组: 哪怕本组全部已勾选(全部被移出 unselected 列表), 只要本作物拥有
 												// huoshaoyun2 或 jiguang2 就仍需渲染该组(保留"近期"勾选框, 不让它消失)
 												const fullActivityTagIds = this.activeTagGroups['group_activity']?.tags || [];
-												const hasRecentTags = fullActivityTagIds.includes('huoshaoyun2') || fullActivityTagIds.includes('jiguang2');
+												const hasRecentTags = fullActivityTagIds.includes('huoshaoyun2') || fullActivityTagIds.includes('jiguang2') || fullActivityTagIds.includes('youhun2');
 												if (activityTags.length > 0 || hasRecentTags) {
 																html += renderGroup(activityTags, '活动突变', false, true, hasRecentTags);
 												}
@@ -2620,6 +2620,7 @@ function farmCalculator() {
 																this.recentActivityOn = true;
 																if (this.checkedTags.has('huoshaoyun2')) this.checkedTags.set('huoshaoyun2', true);
 																if (this.checkedTags.has('jiguang2')) this.checkedTags.set('jiguang2', true);
+																if (this.checkedTags.has('youhun2')) this.checkedTags.set('youhun2', true);
 																this.checkedTags = new Map(this.checkedTags);
 																this.tagTouched = true;
 																this.renderUnselectedTags();
@@ -2836,7 +2837,8 @@ function farmCalculator() {
 												if (this.recentActivityOn) {
 																const h = this.checkedTags.get('huoshaoyun2') === true;
 																const j = this.checkedTags.get('jiguang2') === true;
-																if (!h && !j) { this.recentActivityOn = false; this.recentActivityBackup = null; }
+																const y = this.checkedTags.get('youhun2') === true;
+																if (!h && !j && !y) { this.recentActivityOn = false; this.recentActivityBackup = null; }
 												}
 								},
 								// 手机端: 已选突变>10个时收起占比/时间栏, ≤10个时自动还原; 桌面端/攻击作物/无时间行不适用(强制展开)

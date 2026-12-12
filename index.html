@@ -1022,6 +1022,8 @@ function farmCalculator() {
 		modalContent: '',
 		focusMode: false,
 		quickSelectMax: false,
+		quickSelectOn: false,
+		quickSelectBackup: null,
 		listMode: 'default',      // 作物列表模式: 'default' 默认排序 | 'value' 价值↓(满重0突变价格) | 'valuePlus' 价值↓+(计入专属突变+专属图片+点进自动勾选专属)
 		listModeOpen: false,      // 排序下拉面板展开状态
 		suanguoOpen: false,          // "算过"下拉面板(分享计算/计算历史)展开状态
@@ -1883,6 +1885,9 @@ function farmCalculator() {
 			this.percentInput = '';
 			this.timeInput = '';
 			this.showMaturity = false;
+			this.quickSelectOn = false;
+			this.quickSelectMax = false;
+			this.quickSelectBackup = null;
 			this.guowangOpen = false;
 			this.ratingHelpOpen = false;
 			// 切换作物/分类时清掉瞬态高亮, 避免新突变列表误闪
@@ -2208,9 +2213,12 @@ function farmCalculator() {
 				titleHtml += `<span>${title}</span>`;
 				if (showQuickSelect) {
 					titleHtml += `
-						<button @click="quickSelectLevel2()" class="px-2 py-0.5 text-xs bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors">一键优选</button>
 						<label class="flex items-center gap-1 text-xs text-indigo-500 cursor-pointer">
-							<input type="checkbox" x-model="quickSelectMax" class="w-3.5 h-3.5 text-indigo-500 rounded border-indigo-300 focus:ring-indigo-400 cursor-pointer">
+							<input type="checkbox" :checked="quickSelectOn" @change="toggleQuickSelect($event.target.checked)" class="w-3.5 h-3.5 text-indigo-500 rounded border-indigo-300 focus:ring-indigo-400 cursor-pointer">
+							<span>优选</span>
+						</label>
+						<label x-show="quickSelectOn" class="flex items-center gap-1 text-xs text-indigo-500 cursor-pointer">
+							<input type="checkbox" :checked="quickSelectMax" @change="quickSelectMax = $event.target.checked; quickSelectLevel2()" class="w-3.5 h-3.5 text-indigo-500 rounded border-indigo-300 focus:ring-indigo-400 cursor-pointer">
 							<span>拉满</span>
 						</label>
 						<span class="text-gray-300">|</span>
@@ -2262,6 +2270,28 @@ function farmCalculator() {
 			});
 		},
 		
+
+		// 优选开关: 勾选时备份当前已选突变并执行优选; 取消时退回备份的手动选择
+		toggleQuickSelect(on) {
+			if (on) {
+				this.quickSelectBackup = new Map(this.checkedTags);
+				this.quickSelectOn = true;
+				this.quickSelectLevel2();
+				return;
+			}
+			// 取消优选: 恢复进入优选前的手动选择
+			this.quickSelectOn = false;
+			this.quickSelectMax = false;
+			if (this.quickSelectBackup) {
+				this.checkedTags = new Map(this.quickSelectBackup);
+				this.quickSelectBackup = null;
+			}
+			this.tagTouched = true;
+			this.syncHupoCz();
+			this.renderUnselectedTags();
+			this.recordPriceChange();
+			this.saveLastTags();
+		},
 
 		quickSelectLevel2() {
 			const lib = this.activeTagLibrary;

@@ -758,15 +758,18 @@
 																																class="flex-1 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200" :class="hasTimeRow ? '' : 'max-w-[6rem] md:max-w-none'"
 																																oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')"
 																																:placeholder="weightPlaceholder">
+																												<button type="button" @click="toggleInputsCollapse()" x-cloak x-show="inputsCollapsed"
+																																class="px-2.5 py-1 rounded-full border border-blue-200 text-xs font-semibold flex-shrink-0 transition-colors bg-indigo-50 text-indigo-600 hover:bg-indigo-100 cursor-pointer"
+																																x-text="inputsManuallyExpanded ? '收起' : '更多'">更多</button>
 																								</div>
-																								<div class="flex flex-row items-center justify-start gap-2">
+																								<div class="flex flex-row items-center justify-start gap-2" x-show="!inputsCollapsed || inputsManuallyExpanded">
 																												<label class="text-xs font-semibold text-indigo-500 mb-0.5 text-left sm:mb-0 sm:w-10 sm:text-right">占比</label>
 																												<input type="text" x-model="percentInput" @input="updateFromPercent" @blur="handlePercentBlur" x-ref="percentInputEl"
 																																class="flex-1 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200" :class="hasTimeRow ? '' : 'max-w-[6rem] md:max-w-none'"
 																																oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')"
 																																:placeholder="percentPlaceholder">
 																								</div>
-																								<div x-show="!currentCrop?.combat && currentCrop?.growthSpeed !== 0" class="flex flex-row items-center justify-start gap-2">
+																								<div x-show="(!inputsCollapsed || inputsManuallyExpanded) && !currentCrop?.combat && currentCrop?.growthSpeed !== 0" class="flex flex-row items-center justify-start gap-2">
 																												<label class="text-xs font-semibold text-indigo-500 mb-0.5 text-left sm:mb-0 sm:w-10 sm:text-right">时间</label>
 																												<div class="min-w-0 flex flex-row items-stretch" x-ref="timeGroup">
 																																<input type="text" x-model="timeInput" @input="updateFromTime" @blur="handleTimeBlur" x-ref="timeInput"
@@ -864,7 +867,7 @@
 																</div>
 
 																<div x-cloak :class="selectedTags.length > 0 ? '' : 'hidden'" class="px-4 pt-1 pb-2.5 order-3 sm:order-none">
-																				<div class="flex flex-wrap gap-2 justify-center">
+																				<div x-ref="selectedTagsWrap" class="flex flex-wrap gap-2 justify-center">
 																								<template x-for="tag in selectedTags" :key="tag.id">
 																												<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-1 rounded-[13px]   text-xs font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :class="flashTagIds.includes(tag.id) ? 'tag-flash' : ''" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
 																																<span x-text="tag.name"></span>
@@ -1052,6 +1055,8 @@ function farmCalculator() {
 								quickSelectOn: false,
 								recentActivityOn: false,   // 活动突变"近期"勾选框: 勾选=选中 huoshaoyun2 / jiguang2
 								recentActivityBackup: null,
+								inputsCollapsed: false,       // 手机端: 已选突变>10个时自动收起占比/时间栏
+								inputsManuallyExpanded: false, // 用户点"更多"后手动展开覆盖自动收起; 突变≤10个时自动复位
 								listMode: 'default',      // 作物列表模式: 'default' 默认排序 | 'value' 价值↓(满重0突变价格) | 'valuePlus' 价值↓+(计入专属突变+专属图片+点进自动勾选专属)
 								listModeOpen: false,      // 排序下拉面板展开状态
 								suanguoOpen: false,          // "算过"下拉面板(分享计算/计算历史)展开状态
@@ -1676,6 +1681,7 @@ function farmCalculator() {
 												});
 												this.$nextTick(() => this.fitCropScrollArea());
 												window.addEventListener('resize', () => {
+																this.checkInputsCollapse();
 																this.fitCropScrollArea();
 																this.checkNameOverflow();
 																this.fitPriceText();
@@ -1687,6 +1693,8 @@ function farmCalculator() {
 												this.$watch('currentCrop', () => this.$nextTick(() => { this.checkNameOverflow(); this.fitPriceText(); }));
 												// 价格文本变化时重算字号(极端超长的价格也能保持一行)
 												this.$watch('formattedPrice', () => this.fitPriceText());
+												// 已选突变数量变化(勾选/取消/清空/优选/拉满/恢复上次/分享还原等任意路径)时, 重新评估手机端占比/时间栏的自动收起还原
+												this.$watch('selectedTags', () => this.checkInputsCollapse());
 												// 评级离开"拉完了"时自动收起问号提示
 												this.$watch('weightRating', (nv) => { if (nv !== 'D' && this.ratingHelpOpen) this.ratingHelpOpen = false; });
 												// 果王面板打开后限制尺寸, 不超出价格卡片
@@ -1786,7 +1794,7 @@ function farmCalculator() {
 																// 候选列表在 renderUnselectedTags 中按解锁状态显示, 是否选中由合成/手动决定
 												}
 												this.$nextTick(() => {
-																if (this.selectedCropId !== null) { this.fitTimeInputs(); } else { this.fitCropScrollArea(); }
+																if (this.selectedCropId !== null) { this.fitTimeInputs(); this.checkInputsCollapse(); } else { this.fitCropScrollArea(); }
 												});
 												this.renderUnselectedTags();
 								},
@@ -1923,6 +1931,8 @@ function farmCalculator() {
 												this.quickSelectMaxAfter = null;
 												this.recentActivityOn = false;
 												this.recentActivityBackup = null;
+												this.inputsCollapsed = false;
+												this.inputsManuallyExpanded = false;
 												this.guowangOpen = false;
 												this.ratingHelpOpen = false;
 												// 切换作物/分类时清掉瞬态高亮, 避免新突变列表误闪
@@ -2226,7 +2236,8 @@ function farmCalculator() {
 												// 琥珀被合成消耗/解除时, 同步勾选框显示
 												this.syncHupoCz();
 												// 同步"优选"/"拉满"/"近期"勾选框: 突变被全部取消时自动去掉勾选
-												this.syncCheckboxState();
+																								this.syncCheckboxState();
+												this.checkInputsCollapse();
 								},
 
 								renderUnselectedTags() {
@@ -2827,6 +2838,27 @@ function farmCalculator() {
 																const j = this.checkedTags.get('jiguang2') === true;
 																if (!h && !j) { this.recentActivityOn = false; this.recentActivityBackup = null; }
 												}
+								},
+								// 手机端: 已选突变>10个时收起占比/时间栏, ≤10个时自动还原; 桌面端/攻击作物/无时间行不适用(强制展开)
+								// 用户点过"更多"后(inputsManuallyExpanded=true)不再自动收起, 直到突变减少到≤10个时才重置
+								checkInputsCollapse() {
+												if (window.innerWidth >= 640 || !this.currentCrop || this.currentCrop.combat || !this.hasTimeRow) {
+																this.inputsCollapsed = false;
+																this.inputsManuallyExpanded = false;
+																return;
+												}
+												const count = this.selectedTags.length;
+												if (count > 10 && !this.inputsManuallyExpanded) {
+																this.inputsCollapsed = true;
+												} else if (count <= 10) {
+																this.inputsCollapsed = false;
+																this.inputsManuallyExpanded = false;
+												}
+								},
+
+								// "更多"/"收起" 按钮: 切换手动展开状态
+								toggleInputsCollapse() {
+												this.inputsManuallyExpanded = !this.inputsManuallyExpanded;
 								},
 
 								// 琥珀/橙钻解锁检查: 未解锁时合成产物不自动勾选 (潮湿+生机→琥珀, 亮晶晶+琥珀→橙钻)

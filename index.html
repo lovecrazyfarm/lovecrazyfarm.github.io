@@ -73,7 +73,7 @@
 								}
 
 								/* 计算页抽屉过渡: 价格卡/突变区/战斗提示块绑定相同的 x-transition —— 进入延迟150ms(等列表淡出)后自底部滑升,
-								   返回时下滑收回, 列表/操作行延后240ms淡入进场; 过渡期间底部备案区(星夜)暂隐, 结束后恢复; .calc-drawer 供"减弱动态效果"偏好禁用过渡 */
+								   返回时下滑收回, 列表/操作行延后240ms淡入进场; 过渡期间底部备案区(星夜)淡出暂隐(200ms, z 暂降防穿模), 结束后淡入恢复(300ms); .calc-drawer 供"减弱动态效果"偏好禁用过渡 */
 
 								@keyframes twinkle {
 												0%, 100% { opacity: 0.3; }
@@ -897,7 +897,7 @@
 								</div> <!-- 内容区域结束 -->
 				</div> <!-- 页面轮廓结束 -->
 
-				<div x-show="!footerHidden" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
+				<div x-show="!footerHidden" x-transition:enter="transition-opacity ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" :style="footerHidden ? { zIndex: '-1' } : {}" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
 								<div class="absolute inset-0 overflow-hidden pointer-events-none">
 												<div class="meteor" style="top: 5%; left: 15%; animation-delay: 0.1s;"></div>
 												<div class="meteor" style="top: 10%; left: 30%; animation-delay: 0.5s;"></div>
@@ -1041,7 +1041,7 @@ function farmCalculator() {
 								suanguoOpen: false,          // "算过"下拉面板(计算历史)展开状态
 								cardMenuOpen: false,          // 卡片右上角聚合菜单(果王参赛/收藏/分享计算)展开状态
 								listUiVisible: true, // 抽屉收回期间暂缓列表/操作行重现, 待计算抽屉完全滑出后再进场
-								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜), 避免抽屉穿过页脚
+								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜, 透明度渐变), 避免抽屉穿过页脚
 								footerTimer: null,         // 备案区恢复显示定时器, 新一轮过渡开始时重置
 								hupoOn: true,             // 琥珀解锁勾选框 (经济作物): 勾选=琥珀参与计算
 								czOn: true,               // 橙钻解锁勾选框: 需琥珀先勾选才显示; 琥珀+橙钻同时勾选时两者都参与
@@ -1740,7 +1740,7 @@ function farmCalculator() {
 								},
 
 								// 返回拉绳(价格卡右下角书签): 收回计算抽屉回到作物列表, 与原"返回"按钮等价
-								// 抽屉过渡开始: 先隐藏底部备案区(星夜), 过渡结束后再恢复显示; 减弱动态效果时抽屉无过渡, 无需隐藏
+// 抽屉过渡开始: 备案区(星夜)淡出隐藏(200ms, 期间 z 暂降 -1 使抽屉自其上方滑过不穿模), 过渡结束后淡入恢复(300ms); 减弱动态效果时抽屉无过渡, 无需隐藏
 								hideFooterDuringDrawer(ms) {
 									if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 									this.footerHidden = true;

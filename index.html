@@ -73,7 +73,7 @@
 								}
 
 								/* 计算页抽屉过渡: 价格卡/突变区/战斗提示块绑定相同的 x-transition —— 进入延迟150ms(等列表淡出)后自底部滑升,
-								   返回时下滑收回, 列表/操作行延后240ms淡入进场; 过渡期间底部备案区(星夜)淡出暂隐(200ms, z 暂降防穿模), 结束后淡入恢复(300ms); .calc-drawer 供"减弱动态效果"偏好禁用过渡 */
+								   返回时下滑收回, 列表/操作行延后240ms淡入进场; 进入时底部备案区(星夜)淡出暂隐(200ms, z 暂降防穿模, 仅透明度占位不变), 结束后淡入恢复(300ms); 退出时瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显; .calc-drawer 供"减弱动态效果"偏好禁用过渡 */
 
 								@keyframes twinkle {
 												0%, 100% { opacity: 0.3; }
@@ -365,7 +365,7 @@
 
 <div x-data="farmCalculator()" x-init="init()" class="max-w-[950px] w-full mx-auto relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar">
 				<!-- 页面轮廓开始 -->
-				<div class="rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
+				<div :style="exitHoldMinH ? { minHeight: exitHoldMinH } : {}" class="rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
 								<!-- 页面顶部标题区 -->
 								<div class="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-1.5 px-5 text-center border-b border-white/20">
 												<div class="absolute inset-0 overflow-hidden pointer-events-none">
@@ -511,7 +511,7 @@
 
 																				<div class="relative ml-auto" @click.outside="suanguoOpen = false">
 																								<button type="button" @click="suanguoOpen = !suanguoOpen"
-																																class="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm hover:bg-indigo-100 transition-all btn-outline border border-indigo-100 cursor-pointer flex items-center gap-0.5 flex-shrink-0">
+																																class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-lg text-xs font-semibold shadow-sm hover:bg-indigo-100 transition-all btn-outline border border-indigo-100 cursor-pointer flex items-center gap-0.5 flex-shrink-0">
 																												<span>算过</span>
 																												<span class="text-[0.55rem]" x-text="suanguoOpen ? '▲' : '▼'"></span>
 																								</button>
@@ -719,7 +719,7 @@
 																												<div class="min-w-0 flex flex-row items-stretch">
 																												<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputEl"
 																																class="flex-1 min-w-0 px-2 py-1 border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
-																																:class="[inputsCollapsed ? 'rounded-l-full border-r-0' : 'rounded-full', hasTimeRow ? '' : 'max-w-[6rem] md:max-w-none']"
+																																:class="[inputsCollapsed ? 'rounded-l-full border-r-0' : 'rounded-full']"
 																																oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')"
 																																:placeholder="weightPlaceholder">
 																												<button type="button" @click="toggleInputsCollapse()" x-cloak x-show="inputsCollapsed" x-ref="weightCollapseBtn"
@@ -731,7 +731,7 @@
 																								<div class="flex flex-row items-center justify-start gap-1.5" x-show="!inputsCollapsed || inputsManuallyExpanded">
 																												<label class="text-xs font-semibold text-indigo-500 mb-0.5 text-left sm:mb-0 sm:w-10 sm:text-right">占比</label>
 																												<input type="text" x-model="percentInput" @input="updateFromPercent" @blur="handlePercentBlur" x-ref="percentInputEl"
-																																class="flex-1 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200" :class="hasTimeRow ? '' : 'max-w-[6rem] md:max-w-none'"
+																																class="flex-1 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
 																																oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')"
 																																:placeholder="percentPlaceholder">
 																								</div>
@@ -897,7 +897,7 @@
 								</div> <!-- 内容区域结束 -->
 				</div> <!-- 页面轮廓结束 -->
 
-				<div x-show="!footerHidden" x-transition:enter="transition-opacity ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition-opacity ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" :style="footerHidden ? { zIndex: '-1' } : {}" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
+				<div :style="footerHidden ? { zIndex: '-1', opacity: '0', transition: footerInstantHide ? 'none' : 'opacity 200ms ease-in' } : { opacity: '1', transition: 'opacity 300ms ease-out' }" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
 								<div class="absolute inset-0 overflow-hidden pointer-events-none">
 												<div class="meteor" style="top: 5%; left: 15%; animation-delay: 0.1s;"></div>
 												<div class="meteor" style="top: 10%; left: 30%; animation-delay: 0.5s;"></div>
@@ -1041,7 +1041,9 @@ function farmCalculator() {
 								suanguoOpen: false,          // "算过"下拉面板(计算历史)展开状态
 								cardMenuOpen: false,          // 卡片右上角聚合菜单(果王参赛/收藏/分享计算)展开状态
 								listUiVisible: true, // 抽屉收回期间暂缓列表/操作行重现, 待计算抽屉完全滑出后再进场
-								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜, 透明度渐变), 避免抽屉穿过页脚
+								exitHoldMinH: '',        // 退出计算页时冻结页面轮廓高度(抽屉页高度, 至少视口-页脚), 备案区保持进入前位置不随内容塌缩上移
+								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜, 纯透明度渐变不改display), 避免抽屉穿过页脚
+								footerInstantHide: false,  // 退出时备案区瞬时隐藏(transition none, 零淡出闪动), 恢复时再淡入
 								footerTimer: null,         // 备案区恢复显示定时器, 新一轮过渡开始时重置
 								hupoOn: true,             // 琥珀解锁勾选框 (经济作物): 勾选=琥珀参与计算
 								czOn: true,               // 橙钻解锁勾选框: 需琥珀先勾选才显示; 琥珀+橙钻同时勾选时两者都参与
@@ -1740,12 +1742,27 @@ function farmCalculator() {
 								},
 
 								// 返回拉绳(价格卡右下角书签): 收回计算抽屉回到作物列表, 与原"返回"按钮等价
-// 抽屉过渡开始: 备案区(星夜)淡出隐藏(200ms, 期间 z 暂降 -1 使抽屉自其上方滑过不穿模), 过渡结束后淡入恢复(300ms); 减弱动态效果时抽屉无过渡, 无需隐藏
-								hideFooterDuringDrawer(ms) {
+// 抽屉过渡开始: 进入时备案区(星夜)淡出暂隐(200ms, z 暂降 -1 防穿模), 结束后淡入恢复(300ms);
+// 退出时瞬时隐藏(instant, 零淡出闪动), 抽屉过渡结束并延后 120ms 后淡入恢复;
+// 仅透明度渐变不改 display, 全程占位零布局位移; 减弱动态效果时抽屉无过渡, 无需隐藏
+								hideFooterDuringDrawer(ms, instant) {
 									if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+									this.footerInstantHide = !!instant;
 									this.footerHidden = true;
 									clearTimeout(this.footerTimer);
-									this.footerTimer = setTimeout(() => { this.footerHidden = false; }, ms);
+									this.footerTimer = setTimeout(() => { this.footerInstantHide = false; this.footerHidden = false; }, ms);
+								},
+
+								// 退出计算页前冻结页面轮廓高度(取当前抽屉页高度, 至少视口高-页脚高):
+								// 抽屉内容在退出瞬间清空会塌缩, 冻结后备案区全程停留在进入前的位置(视口下方/底部),
+								// 不再随页面高度塌缩上移到屏幕一半; 列表恢复后由退出分支解除冻结并重测列表高度
+								holdPageHeight() {
+									const root = this.$el;
+									const outline = root && root.firstElementChild;
+									const foot = root && root.children[1];
+									const viewH = root ? root.clientHeight : window.innerHeight;
+									const h = Math.max(outline ? outline.offsetHeight : 0, viewH - (foot ? foot.offsetHeight : 0));
+									this.exitHoldMinH = h > 0 ? Math.ceil(h) + 'px' : '';
 								},
 
 								backToList() {
@@ -1768,9 +1785,14 @@ function farmCalculator() {
 								if (catId === this.selectedCategory && this.selectedCropId === null && this.listUiVisible) return;
 								// 离开计算页: 先隐藏列表/操作行, 抽屉滑出期间不占布局; 待完全滑出后延后 240ms 淡入进场
 								if (this.selectedCropId != null) {
+									this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置(不再随内容塌缩上移半屏)
 									this.listUiVisible = false;
-									setTimeout(() => { this.listUiVisible = true; }, 240);
-									this.hideFooterDuringDrawer(250);   // 抽屉下滑过渡(200ms)期间隐藏备案区, 结束后恢复
+									setTimeout(() => {
+										this.listUiVisible = true;
+										this.exitHoldMinH = '';   // 列表已回到布局, 解除高度冻结
+										this.$nextTick(() => this.fitCropScrollArea());   // 列表可见后重测, 恢复进入前的列表高度/页脚位置
+									}, 240);
+									this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
 								}
 												this.cropSearch = '';
 												this.selectedCategory = catId;
@@ -1785,15 +1807,20 @@ function farmCalculator() {
 												this.cardMenuOpen = false;
 												this.guowangOpen = false;
 												this.renderUnselectedTags();
-												this.$nextTick(() => this.fitCropScrollArea());
+												this.$nextTick(() => { if (this.listUiVisible) this.fitCropScrollArea(); });
 								},
 
 								selectCrop(crop) {
 												const real = crop.__ref || crop;   // 价值↓+ 的专属条目是副本, 解析回原始作物对象
 												if (this.selectedCropId === real.id) {
+													this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置
 													this.listUiVisible = false;
-													setTimeout(() => { this.listUiVisible = true; }, 240);
-													this.hideFooterDuringDrawer(250);   // 抽屉下滑过渡(200ms)期间隐藏备案区, 结束后恢复
+													setTimeout(() => {
+														this.listUiVisible = true;
+														this.exitHoldMinH = '';
+														this.$nextTick(() => this.fitCropScrollArea());
+													}, 240);
+													this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
 																this.revealNonce++;
 																this.selectedCropId = null;
 																this.currentCrop = null;
@@ -1828,7 +1855,7 @@ function farmCalculator() {
 																// 候选列表在 renderUnselectedTags 中按解锁状态显示, 是否选中由合成/手动决定
 												}
 												this.$nextTick(() => {
-																if (this.selectedCropId !== null) { this.fitTimeInputs(); this.checkInputsCollapse(); } else { this.fitCropScrollArea(); }
+																if (this.selectedCropId !== null) { this.fitTimeInputs(); this.checkInputsCollapse(); } else if (this.listUiVisible) { this.fitCropScrollArea(); }
 												});
 												this.renderUnselectedTags();
 								},
@@ -1890,7 +1917,8 @@ function farmCalculator() {
 								},
 
 								fitTimeInputs() {
-												// 重量/占比: 各作物统一为 [时间输入框+查看] 的总宽(三行左右边缘一致)
+												// 重量/占比/时间: 三个输入框恒为空输入宽度(完整显示各自占位 hit 文本), 不随"更多/查看/收起"按钮伸缩;
+												// 按钮出现在输入框右侧预留的等宽尾部空间, 行总宽恒定 → 按钮出现/消失零布局位移
 												// 时间输入框: 经济作物贴合占位文本; 攻击作物(时间行隐藏)恢复默认样式
 												const tInput = this.$refs.timeInput;
 												const tGroup = this.$refs.timeGroup;
@@ -1898,33 +1926,35 @@ function farmCalculator() {
 												const pEl = this.$refs.percentInputEl;
 												if (!tInput || !tGroup || !wEl || !pEl) return;
 												const probe = document.createElement('span');
-																probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:12px;line-height:1;';
-																probe.textContent = tInput.placeholder || '';
-																document.body.appendChild(probe);
-																const phW = Math.ceil(probe.getBoundingClientRect().width);
-																probe.remove();
-																const inputW = (phW + 18) + 'px';
-																tInput.style.flex = '0 0 auto';
-																tInput.style.width = inputW;
-																// 时间行总宽: 可见时实测; 隐藏时(已收起/攻击/施工中)用同款样式探针推算 → 各作物重量/占比同宽
-																// 探针宽度同时用于"更多/收起"按钮的宽度补偿(与查看按钮同款同字数, 宽度一致), 不依赖按钮当前显隐
-																const btnProbe = document.createElement('button');
-																btnProbe.type = 'button';
-																btnProbe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:0.75rem;font-weight:600;padding:0.25rem 0.625rem;border-width:1px 1px 1px 0;line-height:1.5;';
-																btnProbe.textContent = '查看';
-																document.body.appendChild(btnProbe);
-																const viewW = btnProbe.getBoundingClientRect().width;   // 保留小数: 与真实按钮同款布局, 取整会引入 1px 误差
-																btnProbe.remove();
-																// 三行总宽一律按状态推算(不实测 DOM): 计算属性变化与渲染同帧, 实测会读到旧布局导致三行宽度不一致
-																// 有时间行的作物: 查看按钮只在三项输入齐全时显示(canViewMaturity), 空输入时时间行总宽不含按钮;
-																// 无时间行的作物(攻击/施工中): 保持与经济作物满配行宽一致
-																const groupW = this.hasTimeRow ? (phW + 18 + (this.canViewMaturity ? viewW : 0)) : (phW + 18 + viewW);
-																// 更多/收起按钮在收起态可见: 重量输入框让出其宽度, [重量输入框|更多] 总宽 = 占比/时间行总宽, 三行右缘对齐
-																const moreW = this.inputsCollapsed ? viewW : 0;
-																[wEl, pEl].forEach(el => {
-																				el.style.flex = '0 0 auto';
-																				el.style.width = (el === wEl ? groupW - moreW : groupW) + 'px';
-																});
+												probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:12px;line-height:1;';
+												probe.textContent = tInput.placeholder || '';
+												document.body.appendChild(probe);
+												const phW = Math.ceil(probe.getBoundingClientRect().width);
+												probe.remove();
+												const inputW = (phW + 18) + 'px';
+												tInput.style.flex = '0 0 auto';
+												tInput.style.width = inputW;
+												// 按钮探针: 查看/更多/收起同款样式同字数(宽度一致) → 据此预留尾部宽度, 不依赖按钮当前显隐
+												const btnProbe = document.createElement('button');
+												btnProbe.type = 'button';
+												btnProbe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:0.75rem;font-weight:600;padding:0.25rem 0.625rem;border-width:1px 1px 1px 0;line-height:1.5;';
+												btnProbe.textContent = '查看';
+												document.body.appendChild(btnProbe);
+												const viewW = btnProbe.getBoundingClientRect().width;   // 保留小数: 与真实按钮同款布局, 取整会引入 1px 误差
+												btnProbe.remove();
+												// 行总宽恒定 = 输入框(phW+18) + 预留按钮位(viewW): [重量输入框|更多] / [时间输入框|查看] 与占比行共用同一总宽;
+												// 按钮显隐(canViewMaturity/inputsCollapsed)只改变尾部占用, 输入框不再让位或拉长;
+												// 无时间行的作物(攻击/施工中)同样预留, 保持与经济作物行宽一致
+												const groupW = phW + 18 + viewW;
+												tGroup.style.flex = '0 0 auto';
+												tGroup.style.width = groupW + 'px';
+												const wGroup = wEl.parentElement;   // 重量输入框与"更多/收起"按钮的共同包裹层
+												if (wGroup) { wGroup.style.flex = '0 0 auto'; wGroup.style.width = groupW + 'px'; }
+												// 三个输入框恒为空输入宽度: 完整显示占位 hit 文本, 不随按钮出现而拉长或让位
+												[wEl, pEl].forEach(el => {
+													el.style.flex = '0 0 auto';
+													el.style.width = inputW;
+												});
 								},
 
 								clearAllInputs() {

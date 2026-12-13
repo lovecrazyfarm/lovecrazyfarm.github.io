@@ -381,7 +381,6 @@ SOFTWARE.
 				<img src="img/misc/caihong.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
 				<img src="img/misc/yingguang.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
 				<img src="img/misc/anwu.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
-				<img src="img/misc/leiyu.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
 				<img src="img/misc/shachenbao.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">
 			</span>
 			时，群 104732228 内有提醒消息。<br><br>

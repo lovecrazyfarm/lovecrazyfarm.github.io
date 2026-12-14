@@ -350,35 +350,45 @@ const battleTagGroups = {
 
 // growthSpeed=0为施工中, =1为正常.
 // baseCooldown=-666为不参与输出推演, 没有攻击.
+// 攻击区间(可缺省 maxAttack): 重量区间[minWeight, maxWeight]与攻击区间[minAttack, maxAttack]一一映射(线性插值),
+//   输入重量计算出的攻击舍去小数; 未配置 maxAttack 时数轴线段隐藏, 攻击回退旧幂函数模型(attackPowerK/attackPowerExp).
+// 最小攻击(可缺省 minAttack): 攻击区间左端=最小重量对应的攻击, 基础攻击(baseAttack)≠最小攻击, 缺省=baseAttack.
+// 最小重量(可缺省 minWeight): 重量区间左端, 基础重量(baseWeight)≠最小重量, 缺省=baseWeight;
+//   攻击作物的最小重量不按"最大重量×3%"计算(经济作物固定3%), 填写后重量输入钳制到[minWeight, maxWeight], 拖动数轴线段也在该区间.
+// 数轴线段分段起点(可缺省): passStart 合格段起点(默认 基础攻击×2) / topStart 顶级段起点(默认 区间最后5%, 数值舍去小数).
+// 填写示例(委屈掌掌): combat: { baseWeight: 1.35, minWeight: 0.20, baseAttack: 27, minAttack: 9, maxAttack: 63, ... }
+//   → 重量区间[0.20, 1.89] 线性映射攻击区间[9, 63]; 六个值建议保持线性一致(基准重量1.35恰算出基础攻击27).
 const battleItemsData = [
 	{
 		id: 'item_weiquzhangzhang', name: '委屈掌掌', basePrice: 0, maxWeight: 1.89, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
 		story: { body: '向前发射突刺' },
 		combat: {
+		    minWeight: 0.9,
 			baseWeight: 1.35,
 			baseAttack: 27,
 			baseCooldown: 2.5,
 			cooldownWeightBonus: 0.193,
 			attackType: 'range',
 			rangeRadius: 8,
-			attackPowerK: 12.38,
-			attackPowerExp: 2.55,
+			minAttack: 10,
+			maxAttack: 63,
 		}
 	},
 	{
 		id: 'item_jianjiaohuahua', name: '尖叫花花', basePrice: 0, maxWeight: 1.47, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '发射声波造成群体眩晕' },
+		story: { body: '发射声波造成群体眩晕。参与1次防御或领取防御奖励解锁' },
 		combat: {
+		    minWeight: 0.7,
 			baseWeight: 1.05,
 			baseAttack: 17,
 			baseCooldown: 4.5,
 			cooldownWeightBonus: 0.194,
 			attackType: 'range',
 			rangeRadius: 10.5,
-			attackPowerK: 15.1,
-			attackPowerExp: 2.5,
+			minAttack: 6,
+			maxAttack: 39,
 		}
 	},
 	{
@@ -386,14 +396,15 @@ const battleItemsData = [
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
 		story: { body: '朝前方扇形范围喷火。伤害值为最大生命值百分比' },
 		combat: {
+		    minWeight: 0.8,
 			baseWeight: 1.2,
 			baseAttack: 14,
 			baseCooldown: 3,
 			cooldownWeightBonus: 0.202315,
 			attackType: 'range',
 			rangeRadius: 10.5,
-			attackPowerK: 8.8,
-			attackPowerExp: 2.5,
+			minAttack: 5,
+			maxAttack: 32,
 		}
 	},
 	{
@@ -401,14 +412,15 @@ const battleItemsData = [
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
 		story: { body: '投掷石榴籽。蛋仔可靠近成为炮弹' },
 		combat: {
+		    minWeight: 1.1,
 			baseWeight: 1.65,
 			baseAttack: 30,
 			baseCooldown: 5,
 			cooldownWeightBonus: 0.19,
 			attackType: 'single',
 			rangeRadius: 16,
-			attackPowerK: 8.55,
-			attackPowerExp: 2.5,
+			minAttack: 11,
+			maxAttack: 70,
 		}
 	},
 	{
@@ -416,43 +428,47 @@ const battleItemsData = [
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
 		story: { body: '拳法攻击' },
 		combat: {
+		    minWeight: 0.8,
 			baseWeight: 1.2,
 			baseAttack: 36,
 			baseCooldown: 3.5,
 			cooldownWeightBonus: 0.21,
 			attackType: 'range',
 			rangeRadius: 10.5,
-			attackPowerK: 22.800631,  attackPowerExp: 2.470816,
+			minAttack: 13,
+			maxAttack: 83,
 		}
 	},
 	{
 		id: 'item_dundundaxiang', name: '墩墩大象', basePrice: 0, maxWeight: 2.31, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '拖鞋拍击' },
+		story: { body: '拖鞋拍击。收获1000枚攻击作物果实解锁' },
 		combat: {
+		    minWeight: 1.1,
 			baseWeight: 1.65,
 			baseAttack: 22,
 			baseCooldown: 7,
 			cooldownWeightBonus: 0.204,
 			attackType: 'range',
 			rangeRadius: 16,
-			attackPowerK: 6.3,
-			attackPowerExp: 2.5,
+			minAttack: 8,
+			maxAttack: 51,
 		}
 	},
 	{
 		id: 'item_baobaoyumi', name: '爆爆玉米', basePrice: 0, maxWeight: 1.89, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '朝正前方发射玉米粒' },
+		story: { body: '朝正前方发射玉米粒。收获5000枚攻击作物果实解锁' },
 		combat: {
+		    minWeight: 0.9,
 			baseWeight: 1.35,
 			baseAttack: 55,
 			baseCooldown: 5.5,
 			cooldownWeightBonus: 0.19758,
 			attackType: 'single',
 			rangeRadius: 16,
-			attackPowerK: 25.756809,
-			attackPowerExp: 2.529811,
+			minAttack: 20,
+			maxAttack: 128,
 		}
 	},
 	{
@@ -460,77 +476,87 @@ const battleItemsData = [
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
 		story: { body: '使用身体进行拍打' },
 		combat: {
+		    minWeight: 0.9,
 			baseWeight: 1.35,
 			baseAttack: 39,
 			baseCooldown: 3.5,
 			cooldownWeightBonus: 0.21,
 			attackType: 'single',
 			rangeRadius: 4,
-			attackPowerK: 18.22099,
-			attackPowerExp: 2.51791,
+			minAttack: 14,
+			maxAttack: 90,
 		}
 	},
 	{
 		id: 'item_pipixiangjiaohou', name: '皮皮香蕉猴', basePrice: 0, maxWeight: 2.1, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '投掷回旋镖。回旋镖会在相邻敌方间弹跳' },
+		story: { body: '投掷回旋镖。回旋镖会在相邻敌方间弹跳。造成总计3000000点伤害解锁' },
 		combat: {
+		    minWeight: 1,
 			baseWeight: 1.5,
 			baseAttack: 18,
 			baseCooldown: 4,
 			cooldownWeightBonus: 0.22,
 			attackType: 'range',
 			rangeRadius: 16,
-			attackPowerK: 6.616951,  attackPowerExp: 2.477939,
+			minAttack: 7,
+			maxAttack: 42,
 		}
 	},
 	{
 		id: 'item_yaoyaofengling', name: '摇摇风铃', basePrice: 0, maxWeight: 1.68, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '发射音符子弹。伤害值为最大生命值百分比' },
+		story: { body: '发射音符子弹。伤害值为最大生命值百分比。参与90次防御或领取防御奖励解锁' },
 		combat: {
+		    minWeight: 0.8,
 			baseWeight: 1.2,
 			baseAttack: 11,
 			baseCooldown: 4,
 			cooldownWeightBonus: 0.196752,
 			attackType: 'single',
 			rangeRadius: 13.5,
-			attackPowerK: 6.59,  attackPowerExp: 2.6,
+			minAttack: 4,
+			maxAttack: 26,
 		}
 	},
 	{
 		id: 'item_zhamaopupu', name: '炸毛蒲蒲', basePrice: 0, maxWeight: 1.47, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '收获触发爆炸' },
+		story: { body: '收获触发爆炸。参与10次防御或领取防御奖励解锁' },
 		combat: {
+		    minWeight: 0.7,
 			baseWeight: 1.05,
 			baseAttack: 600,
 			baseCooldown: -666,
 			cooldownWeightBonus: 0.1,
 			attackType: 'range',
 			rangeRadius: 12.5,
-			attackPowerK: 532.954283,  attackPowerExp: 2.488798,
+			minAttack: 218,
+			maxAttack: 1391,
 		}
 	},
 	{
 		id: 'item_youyameimei', name: '优雅玫玫', basePrice: 0, maxWeight: 1.89, growthSpeed: 1,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '使用藤蔓抽打前方敌人。面对面种植可形成绊索' },
+		story: { body: '使用藤蔓抽打前方敌人。面对面种植可形成绊索。在奇趣种子机参与90次抽奖解锁' },
 		combat: {
+		    minWeight: 0.9,
 			baseWeight: 1.35,
 			baseAttack: 45,
 			baseCooldown: 5,
 			cooldownWeightBonus: 0.19,
 			attackType: 'single',
 			rangeRadius: 8,
-			attackPowerK: 21.19, attackPowerExp: 2.5,
+			minAttack: 16,
+			maxAttack: 104,
 		}
 	},
 	{
 		id: 'item_mimihongzhang', name: '蜜蜜红掌', basePrice: 0, maxWeight: 1.68, growthSpeed: 0,
 		categories: ['cat_attack'], tagGroups: ['group_basic'], fillColor: '#f97316', priority: 1,
-		story: { body: '给范围内一株作物提供攻击力&速度加成' },
+		story: { body: '给范围内一株作物提供攻击力&速度加成。击败2次魔鬼蛋解锁' },
 		combat: {
+		    minWeight: 0.8,
 			baseWeight: 1.2,
 			baseAttack: 1,
 			baseCooldown: 9,

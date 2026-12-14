@@ -59,13 +59,16 @@
 								}
 								.tag-flash { animation: tagFlash 1.8s ease-in-out; }
 
-								/* 作物列表入场动画: 点选「经济作物/攻击作物/返回」显示列表时, 卡片自左向右、自上而下依次弹入 */
+								/* 作物列表入场动画: 首次进入或切换分类显示列表时, 卡片自左向右、自上而下快速淡入上浮(内敛无过冲);
+								   从计算页返回时不重播 — 列表保持离开前的状态(含滚动位置), 随容器整体淡入 */
 								@keyframes cropPopIn {
-												0% { opacity: 0; transform: translateY(16px) scale(.80); }
-												62% { opacity: 1; transform: translateY(-4px) scale(1.06); }
-												100% { opacity: 1; transform: translateY(0) scale(1); }
+								0% { opacity: 0; transform: translateY(8px) scale(.985); }
+								100% { opacity: 1; transform: translateY(0) scale(1); }
 								}
-								.crop-card-anim { animation: cropPopIn .46s cubic-bezier(.4,0,.2,1) both; will-change: transform, opacity; }
+								.crop-card-anim { animation: cropPopIn .28s cubic-bezier(.25,.46,.45,.94) both; }
+								/* 不再常驻 will-change: 几十张卡片各占一层合成层会拖慢滚动与抽屉过渡, transform/opacity 动画浏览器本就会自动提升 */
+								/* 抽屉过渡GPU提示: 仅在过渡进行期间由 x-transition 类挂载(过渡结束随类移除, 零常驻开销), 抽屉提前提升为合成层, 滑升/收回不掉帧 */
+								.drawer-gpu { will-change: transform; }
 								/* 尊重系统「减弱动态效果」偏好 */
 								@media (prefers-reduced-motion: reduce) {
 												.crop-card-anim { animation: none; }
@@ -252,7 +255,7 @@
 																0 2px 6px rgba(99, 102, 241, 0.08),
 																0 8px 18px rgba(99, 102, 241, 0.16);
 								}
-								/* 攻击力数轴线段: 分段配色沿用原评级字色(NPC灰/合格黄/顶级橙), 线段缩短两端侧标最小/最大攻击, 分段起点下方标数值, NPC/合格/顶级标在攻击标题栏中间, 蓝点示当前攻击; 线段可拖动(位置按重量↔攻击区间一一映射反解重量) */
+								/* 攻击力数轴线段: 分段配色沿用原评级字色(NPC灰/合格黄/精锐橙), 线段缩短两端侧标最小/最大攻击, 分段起点下方标数值, NPC/合格/精锐标在攻击标题栏中间, 蓝点示当前攻击; 线段可拖动(位置按重量↔攻击区间一一映射反解重量) */
 								.attack-gauge-row { display: flex; align-items: flex-start; gap: 6px; }
 								.attack-gauge-side { flex-shrink: 0; height: 6px; display: flex; align-items: center; font-size: 0.6rem; line-height: 1; color: #64748b; font-variant-numeric: tabular-nums; white-space: nowrap; }
 								.attack-gauge-mid { flex: 1 1 auto; min-width: 0; position: relative; }
@@ -264,6 +267,14 @@
 								.attack-gauge-dot { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #6366f1; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(30,41,59,.35); transition: left .18s ease; z-index: 1; }
 								.attack-gauge-labels { position: relative; height: 15px; margin-top: 4px; font-size: 0.6rem; line-height: 15px; color: #64748b; font-variant-numeric: tabular-nums; }
 								.attack-gauge-label { position: absolute; top: 0; white-space: nowrap; }
+								/* 纯冷却取向(weightFit='min')数轴: 不分色分段, 静态"理发店灯柱"斜纹(靛系配色, 与NPC灰/合格黄/精锐橙区分),
+								   近似游戏更新进度条初始化时的未加载观感; 两端最值标值照常, 圆点可照常拖动 */
+								.attack-gauge-track.gauge-idle {
+								background: repeating-linear-gradient(-45deg, #c7d2fe 0 5px, #eef2ff 5px 10px);
+								}
+								/* 冷却区间端点标值: 沿用攻击数轴两侧最值标值(attack-gauge-side)的小号灰字样式, 分列冷却输出值左右 */
+								.combat-card-body.cooldown-body { display: flex; align-items: center; justify-content: center; gap: 0.45rem; }
+								.cooldown-range-side { font-size: 0.6rem; line-height: 1; color: #64748b; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 								/* 圆圈问号(输入提示按钮): mask 抠出图标轮廓线条后填主题蓝(与攻击圆点同色), 清晰可辨 */
 								.input-hint-q {
 												background-color: #6366f1;
@@ -409,7 +420,7 @@
 												</div>
 
 												<!-- 星标作物栏 -->
-												<div x-cloak x-show="selectedCropId === null && starredCrops.length > 0" class="mb-1.5">
+												<div x-cloak x-show="selectedCropId === null && listUiVisible && starredCrops.length > 0" x-transition.opacity.duration.150ms class="mb-1.5">
 																<button type="button" @click="toggleStarredOpen()"
 																								class="text-xs font-semibold uppercase tracking-wider text-indigo-500 flex items-center gap-1.5 hover:text-indigo-600 transition-colors">
 																				<span>收藏作物</span>
@@ -512,7 +523,8 @@
 																				<div class="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
 																								<template x-for="(crop, ci) in filteredCrops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
 																												<button @click="selectCrop(crop)"
-																																				class="crop-card-anim flex flex-col items-center w-full p-1 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(ci, 28) * 0.035 + 's'">
+																																				:class="cropRevealAnim ? 'crop-card-anim' : ''"   // 返回列表时不加, 卡片不重播入场动画
+																																				class="flex flex-col items-center w-full p-1 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(ci, 12) * 0.025 + 's'">
 																																<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
 																																				<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
 																																								:alt="crop.name"
@@ -529,7 +541,7 @@
 												</div>
 
 												<!-- 作物基础信息和输入 -->
-												<div x-cloak x-show="selectedCropId !== null" x-transition:enter="transition ease-out duration-300 delay-150" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="relative calc-drawer"><div id="priceCardPlaceholder" class="price-card-3d relative backdrop-blur-sm rounded-2xl overflow-hidden mb-8">
+												<div x-cloak x-show="selectedCropId !== null" x-transition:enter="transition ease-out duration-300 delay-150 drawer-gpu" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200 drawer-gpu" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="relative calc-drawer"><div id="priceCardPlaceholder" class="price-card-3d relative rounded-2xl overflow-hidden mb-8">
 
 																<!-- 右上角聚合菜单(原星标位置): 果王参赛 / 收藏 / 分享计算; "三"样式与左侧滑页按钮一致 -->
 																<div class="absolute top-2.5 right-2.5 z-30">
@@ -623,7 +635,7 @@
 																								<div x-cloak x-show="currentCrop?.combat" class="w-fit mt-1 flex items-center gap-1.5 relative" data-input-row>
 																									<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">重量</label>
 																									<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputAttackEl"
-																										class="w-14 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																										class="w-14 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
 																										oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																									<button type="button" data-input-hint-btn @click="toggleInputHint()" x-cloak x-show="inputHintVisible" aria-label="输入说明"
 																										class="w-5 h-5 flex-shrink-0 flex items-center justify-center">
@@ -640,24 +652,24 @@
 																									<div class="flex flex-row items-center gap-1">
 																										<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">重量</label>
 																										<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputEl"
-																											class="w-14 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																											class="w-14 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
 																											oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																									</div>
 																									<div class="flex flex-row items-center gap-1">
 																										<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">占比</label>
 																										<input type="text" x-model="percentInput" @input="updateFromPercent" @blur="handlePercentBlur" x-ref="percentInputEl"
-																											class="w-12 min-w-0 px-2 py-1 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																											class="w-12 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
 																											oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																									</div>
 																									<div class="flex flex-row items-center gap-1" x-show="hasTimeRow">
 																										<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">时间</label>
 																										<div class="flex flex-row items-stretch">
 																											<input type="text" x-model="timeInput" @input="updateFromTime" @blur="handleTimeBlur" x-ref="timeInput"
-																												class="w-[3.75rem] min-w-0 px-2 py-1 border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																												class="w-[3.75rem] min-w-0 px-2 py-0.5 border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
 																												:class="canViewMaturity ? 'rounded-l-full border-r-0' : 'rounded-full'"
 																												oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																												<button type="button" @click="showMaturity = !showMaturity" x-cloak x-show="canViewMaturity"
-																													class="px-2.5 py-1 rounded-r-full border border-l-0 border-blue-200 text-xs font-semibold flex-shrink-0 transition-colors"
+																													class="px-2.5 py-0.5 rounded-r-full border border-l-0 border-blue-200 text-xs font-semibold flex-shrink-0 transition-colors"
 																													:class="showMaturity ? 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200 cursor-pointer' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100 cursor-pointer'"
 																													x-text="showMaturity ? '收起' : '查看'">查看</button>
 																										</div>
@@ -670,15 +682,18 @@
 																				</div>
 																</div>
 
-																<!-- 作战属性(仅攻击作物): 攻击/冷却各占一行; 攻击卡为数轴线段(两端侧标最小/最大攻击, 分段起点下方标数值, NPC/合格/顶级标在攻击标题栏中间, 线段可拖动改重量) -->
+																<!-- 作战属性(仅攻击作物): 攻击/冷却各占一行; 攻击卡为数轴线段(两端侧标最小/最大攻击, 分段起点下方标数值, NPC/合格/精锐标在攻击标题栏中间, 线段可拖动改重量) -->
 																<div x-cloak x-show="currentCrop?.combat" class="w-full px-3 pb-2">
 																	<div class="flex flex-col gap-2 mx-auto" style="max-width: 380px;">
-																		<!-- 攻击: 未配置 maxAttack(攻击区间)时隐藏数轴线段与标题栏 NPC/合格/顶级 -->
+																		<!-- 攻击: 未配置 maxAttack(攻击区间)时隐藏数轴线段与标题栏评级 -->
 																		<div class="combat-card" style="flex: 1 1 auto;">
 																			<div class="combat-card-head">
 																				<img class="combat-icon" src="img/icons/icon_jian.png" alt="">
 																				<span class="combat-name" style="text-align: left;">攻击</span>
-																				<template x-if="attackGauge"><span class="combat-head-scale"><span style="color:#a8a29e;">NPC</span><span style="color:#eab308;">合格</span><span style="color:#f97316;">顶级</span></span></template>
+																				<template x-if="attackGauge && attackFit === 'max'"><span class="combat-head-scale"><span style="color:#a8a29e;">NPC</span><span style="color:#eab308;">合格</span><span style="color:#f97316;">精锐</span></span></template>
+																				<!-- weightFit=min(纯冷却向): 不分段数轴, 标题给白色建议文案; weightFit=both(镜像): 标题同为白色建议文案 -->
+																				<template x-if="attackFit === 'min'"><span class="combat-head-scale" style="color:#ffffff;">建议往小刷</span></template>
+																				<template x-if="attackFit === 'both'"><span class="combat-head-scale" style="color:#ffffff;">建议往最值刷</span></template>
 																				<img class="combat-detail-btn" src="img/icons/icon_wenhao.png" alt="明细" data-detail-btn @click="toggleAllDetails()">
 																			</div>
 																			<div class="combat-card-body" x-text="formattedAttack"></div>
@@ -688,18 +703,35 @@
 																						<div class="attack-gauge-row">
 																						<span class="attack-gauge-side" x-text="attackGaugeNum(attackGauge.min)"></span>
 																						<div class="attack-gauge-mid">
-																							<div class="attack-gauge-track" :class="attackGaugeDragging ? 'dragging' : null" @pointerdown="attackGaugeDown($event)" @pointermove="attackGaugeMove($event)" @pointerup="attackGaugeEnd()" @pointercancel="attackGaugeEnd()">
-																								<div class="attack-gauge-seg" :style="'left:0;width:' + attackGaugePct.p1 + '%;background:#a8a29e;'"></div>
-																								<div class="attack-gauge-seg" :style="'left:' + attackGaugePct.p1 + '%;width:' + (attackGaugePct.p2 - attackGaugePct.p1) + '%;background:#eab308;'"></div>
-																								<div class="attack-gauge-seg" :style="'left:' + attackGaugePct.p2 + '%;width:' + (100 - attackGaugePct.p2) + '%;background:#f97316;'"></div>
-																								<span class="attack-gauge-tick" :style="'left:' + attackGaugePct.p1 + '%;'"></span>
-																								<span class="attack-gauge-tick" :style="'left:' + attackGaugePct.p2 + '%;'"></span>
-																								<span class="attack-gauge-dot" :style="'left:' + attackGaugeDotPct + '%;'"></span>
+																							<div class="attack-gauge-track" :class="[attackFit === 'min' ? 'gauge-idle' : null, attackGaugeDragging ? 'dragging' : null]" @pointerdown="attackGaugeDown($event)" @pointermove="attackGaugeMove($event)" @pointerup="attackGaugeEnd()" @pointercancel="attackGaugeEnd()">
+																							<!-- weightFit='both': 数轴左侧镜像右侧的'精锐'、'合格'分段(镜像侧只有刻度, 不做对应标值) -->
+																							<template x-if="attackFit === 'both'">
+																							<div>
+																							<div class="attack-gauge-seg" :style="'left:0;width:' + attackGaugePct.m2 + '%;background:#f97316;'"></div>
+																							<div class="attack-gauge-seg" :style="'left:' + attackGaugePct.m2 + '%;width:' + (attackGaugePct.m1 - attackGaugePct.m2) + '%;background:#eab308;'"></div>
+																							<span class="attack-gauge-tick" :style="'left:' + attackGaugePct.m2 + '%;'"></span>
+																							<span class="attack-gauge-tick" :style="'left:' + attackGaugePct.m1 + '%;'"></span>
 																							</div>
+																							</template>
+																							<!-- weightFit='max'/'both': NPC→合格→精锐分色分段('both' 时 NPC 段左端让位镜像分段); 'min' 不分段(静态灯柱纹) -->
+																							<template x-if="attackFit !== 'min'">
+																							<div>
+																							<div class="attack-gauge-seg" :style="'left:' + (attackFit === 'both' ? attackGaugePct.m1 : 0) + '%;width:' + (attackGaugePct.p1 - (attackFit === 'both' ? attackGaugePct.m1 : 0)) + '%;background:#a8a29e;'"></div>
+																							<div class="attack-gauge-seg" :style="'left:' + attackGaugePct.p1 + '%;width:' + (attackGaugePct.p2 - attackGaugePct.p1) + '%;background:#eab308;'"></div>
+																							<div class="attack-gauge-seg" :style="'left:' + attackGaugePct.p2 + '%;width:' + (100 - attackGaugePct.p2) + '%;background:#f97316;'"></div>
+																							<span class="attack-gauge-tick" :style="'left:' + attackGaugePct.p1 + '%;'"></span>
+																							<span class="attack-gauge-tick" :style="'left:' + attackGaugePct.p2 + '%;'"></span>
+																							</div>
+																							</template>
+																							<span class="attack-gauge-dot" :style="'left:' + attackGaugeDotPct + '%;'"></span>
+																							</div>
+																							<!-- 纯冷却取向(weightFit='min')不显示分段标值, 两端最值标值保持原样 -->
+																							<template x-if="attackFit !== 'min'">
 																							<div class="attack-gauge-labels">
-																								<span class="attack-gauge-label" :style="attackGaugeLabelPos(attackGaugePct.p1)" x-text="attackGaugeNum(attackGauge.t1)"></span>
-																								<span class="attack-gauge-label" :style="attackGaugeLabelPos(attackGaugePct.p2)" x-text="attackGaugeNum(attackGauge.t2)"></span>
+																							<span class="attack-gauge-label" :style="attackGaugeLabelPos(attackGaugePct.p1)" x-text="attackGaugeNum(attackGauge.t1)"></span>
+																							<span class="attack-gauge-label" :style="attackGaugeLabelPos(attackGaugePct.p2)" x-text="attackGaugeNum(attackGauge.t2)"></span>
 																							</div>
+																							</template>
 																						</div>
 																						<span class="attack-gauge-side" x-text="attackGaugeNum(attackGauge.max)"></span>
 																						</div>
@@ -728,7 +760,12 @@
 																				<span class="combat-name" style="text-align: left;">冷却</span>
 																				<img class="combat-detail-btn" src="img/icons/icon_wenhao.png" alt="明细" data-detail-btn @click="toggleAllDetails()">
 																			</div>
-																			<div class="combat-card-body" x-text="formattedCooldown"></div>
+																			<!-- 冷却输出值左右标注冷却区间端点(左=最小冷却, 右=最大冷却), 与攻击数轴两端最值标值同款样式 -->
+																			<div class="combat-card-body cooldown-body">
+																			<span class="cooldown-range-side" x-cloak x-show="cooldownRange" x-text="cooldownMinText"></span>
+																			<span x-text="formattedCooldown"></span>
+																			<span class="cooldown-range-side" x-cloak x-show="cooldownRange" x-text="cooldownMaxText"></span>
+																			</div>
 																			<div x-cloak x-show="detailOpenAll" x-transition data-detail-pop class="combat-detail-pop">
 																				<div class="combat-detail-row">
 																					<span class="combat-detail-label">基础</span>
@@ -804,15 +841,15 @@
 												</div>
 
 												<!-- 突变区提示 -->
-												<div x-cloak x-show="selectedCropId !== null && currentCrop?.combat" x-transition:enter="transition ease-out duration-300 delay-150" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="calc-drawer mb-2 text-xs text-rose-500 flex items-center gap-1"></div>
+												<div x-cloak x-show="selectedCropId !== null && currentCrop?.combat" x-transition:enter="transition ease-out duration-300 delay-150 drawer-gpu" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200 drawer-gpu" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="calc-drawer mb-2 text-xs text-rose-500 flex items-center gap-1"></div>
 
 												<!-- 可选突变 -->
-												<div x-cloak x-show="selectedCropId !== null" x-transition:enter="transition ease-out duration-300 delay-150" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="calc-drawer mb-6 pb-4">
+												<div x-cloak x-show="selectedCropId !== null" x-transition:enter="transition ease-out duration-300 delay-150 drawer-gpu" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200 drawer-gpu" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="calc-drawer mb-6 pb-4">
 																<div id="unselectedTagsContainer" class="space-y-3"></div>
 												</div>
 
 												<!-- 突变说明（默认收起, 仅攻击作物） -->
-												<div x-cloak x-show="selectedCropId !== null && currentCrop?.combat" x-transition:enter="transition ease-out duration-300 delay-150" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="calc-drawer w-full mt-1 mb-2">
+												<div x-cloak x-show="selectedCropId !== null && currentCrop?.combat" x-transition:enter="transition ease-out duration-300 delay-150 drawer-gpu" x-transition:enter-start="translate-y-[100vh]" x-transition:enter-end="translate-y-0" x-transition:leave="transition ease-in duration-200 drawer-gpu" x-transition:leave-start="translate-y-0" x-transition:leave-end="translate-y-[100vh]" class="calc-drawer w-full mt-1 mb-2">
 																<button type="button" @click="mutationDescOpen = !mutationDescOpen"
 																								class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-600 hover:bg-indigo-100 transition-colors">
 																				突变说明
@@ -956,6 +993,10 @@ function farmCalculator() {
 								selectedCategory: 'cat_putong',
 								selectedCropId: null,
 								revealNonce: 0,
+								cropRevealAnim: true,   // 卡片入场动画开关: 首次进入/切换分类时开启; 从计算页返回时关闭(列表原样淡入, 不从头入场)
+								_savedPageScroll: 0,    // 进入计算页前的页面滚动位置(x-data 根元素), 返回时恢复
+								_savedListScroll: 0,    // 进入计算页前作物列表内层滚动位置, 返回时恢复
+								_returnTimer: null,     // 返回列表过渡的延时句柄; 快速再进计算页时撤销, 防止陈旧的滚动恢复
 								currentCrop: null,
 								weightInput: '',
 								percentInput: '',
@@ -1359,34 +1400,36 @@ function farmCalculator() {
 												if (isFinite(aMax) && aMax > aMin) {
 																return Math.floor(aMin + (aMax - aMin) * Math.min(Math.max(ratio, 0), 1));
 												}
-												// 幂函数模型(旧): attackPowerK × weight^attackPowerExp（实测拟合, 如委屈掌掌）
-												if (c.attackPowerK != null && c.attackPowerExp != null) {
-																// 基准点按定义精确等于基础攻击力(拟合曲线未必恰好经过基准点)
-																if (Math.abs(effective - baseW) < 1e-9) return c.baseAttack;
-																return c.attackPowerK * Math.pow(effective, c.attackPowerExp);
-												}
-
-												// 线性模型(旧): baseAttack × (1 + attackWeightBonus × 进度), 以基准重量为锚点
-												const legacySpan = Math.max(maxW - baseW, 0);
-												const legacyRatio = legacySpan > 0 ? (effective - baseW) / legacySpan : 0;
-												return c.baseAttack * (1 + (c.attackWeightBonus || 0) * legacyRatio);
+												// 未配置攻击区间: 攻击恒为基础攻击(旧幂函数模型 attackPowerK/attackPowerExp 与旧线性模型已移除, 不再回退)
+												return c.baseAttack || 0;
 								},
 
+								// 冷却区间模型: 重量区间[minWeight, maxWeight] ↔ 冷却区间[minCooldown, maxCooldown] 线性一一映射(重量越小冷却越短);
+								// 未配置冷却区间时冷却恒为基础冷却(旧锚点模型 cooldownWeightBonus 已移除, 不再回退)
+								cooldownAt(weight) {
+								if (!this.currentCrop?.combat) return 0;
+								const c = this.currentCrop.combat;
+								if (c.baseCooldown === -666) return 0;
+								const minW = this.minWeight;   // 重量区间下限(=combat.minWeight, 缺省=基准重量)
+								const maxW = this.currentCrop.maxWeight;
+								const span = Math.max(maxW - minW, 0);
+								const ratio = span > 0 ? (Math.min(Math.max(weight, minW), maxW) - minW) / span : 0;
+								const cdMax = Number(c.maxCooldown);
+								const cdMin = Number(c.minCooldown);
+								if (isFinite(cdMax) && isFinite(cdMin) && cdMax > cdMin) {
+								return cdMin + (cdMax - cdMin) * Math.min(Math.max(ratio, 0), 1);
+								}
+								return c.baseCooldown || 0;
+								},
+								
 								get cooldownBaseWithWeight() {
-												if (!this.currentCrop?.combat) return 0;
-												const c = this.currentCrop.combat;
-												const weight = parseFloat(this.weightInput);
-												const maxW = this.currentCrop.maxWeight;
-												const baseW = c.baseWeight || 0;
-												const span = Math.max(maxW - baseW, 0);
-
-												const effective = (isNaN(weight) || weight <= 0)
-																? baseW
-																: Math.min(weight, maxW);
-
-												// 冷却以基准重量为锚点: 基础冷却=基准重量下的冷却, 重量低于基准时冷却相应更快
-												const ratio = span > 0 ? (effective - baseW) / span : 0;
-												return c.baseCooldown * (1 + (c.cooldownWeightBonus || 0) * ratio);
+								if (!this.currentCrop?.combat) return 0;
+								const c = this.currentCrop.combat;
+								const weight = parseFloat(this.weightInput);
+								const maxW = this.currentCrop.maxWeight;
+								const baseW = c.baseWeight || 0;
+								const effective = (isNaN(weight) || weight <= 0) ? baseW : Math.min(weight, maxW);
+								return this.cooldownAt(effective);
 								},
 
 								get attackRateSum() {
@@ -1438,33 +1481,10 @@ function farmCalculator() {
 								},
 
 								get attackWeightBonusDisplay() {
-												if (!this.currentCrop?.combat) return '—';
-												const c = this.currentCrop.combat;
-												const weight = parseFloat(this.weightInput);
-												const maxW = this.currentCrop.maxWeight;
-												const baseW = c.baseWeight || 0;
-												const span = Math.max(maxW - baseW, 0);
-
-												const effective = (isNaN(weight) || weight <= 0)
-																? baseW
-																: Math.min(weight, maxW);
-
-												const ratio = span > 0 ? (effective - baseW) / span : 0;
-												// 区间模型(现行): 重量映射攻击(已舍去小数)与基础攻击的差值
-												const aMax = Number(c.maxAttack);
-												if (isFinite(aMax) && aMax > (c.baseAttack || 0)) {
-													const bonus = this.attackBaseWithWeight - c.baseAttack;
-													return (bonus >= 0 ? '+' : '') + bonus;
-												}
-												if (c.attackPowerK != null && c.attackPowerExp != null) {
-																// 基准点加成为 0(与基础攻击力定义一致)
-																if (Math.abs(effective - baseW) < 1e-9) return '0';
-																const v = Math.round(c.attackPowerK * Math.pow(effective, c.attackPowerExp) - c.baseAttack);
-																return v > 0 ? '+' + v : String(v);
-												}
-
-												const bonus = c.baseAttack * (c.attackWeightBonus || 0) * ratio;
-												return (bonus >= 0 ? '+' : '') + bonus.toFixed(0);
+								if (!this.currentCrop?.combat) return '—';
+								// 重量映射攻击(已舍去小数)与基础攻击的差值; 未配置攻击区间时恒为 0
+								const bonus = this.attackBaseWithWeight - (this.currentCrop.combat.baseAttack || 0);
+								return (bonus > 0 ? '+' : '') + bonus;
 								},
 
 								get attackTagBonusDisplay() {
@@ -1480,23 +1500,12 @@ function farmCalculator() {
 								},
 
 								get cooldownWeightBonusDisplay() {
-												if (!this.currentCrop?.combat) return '—';
-												if (this.currentCrop.combat.baseCooldown === -666) return '—';
-												const c = this.currentCrop.combat;
-												const weight = parseFloat(this.weightInput);
-												const maxW = this.currentCrop.maxWeight;
-												const baseW = c.baseWeight || 0;
-												const span = Math.max(maxW - baseW, 0);
-
-												const effective = (isNaN(weight) || weight <= 0)
-																? baseW
-																: Math.min(weight, maxW);
-
-												const ratio = span > 0 ? (effective - baseW) / span : 0;
-												const baseCd = c.baseCooldown;
-												const withWeight = baseCd * (1 + (c.cooldownWeightBonus || 0) * ratio);
-												const bonus = withWeight - baseCd;
-												return (bonus >= 0 ? '+' : '') + bonus.toFixed(2) + 's';
+								if (!this.currentCrop?.combat) return '—';
+								if (this.currentCrop.combat.baseCooldown === -666) return '—';
+								const c = this.currentCrop.combat;
+								// 当前冷却与"基准重量冷却"的差值(重量加成)
+								const bonus = this.cooldownBaseWithWeight - this.cooldownAt(c.baseWeight || 0);
+								return (bonus >= 0 ? '+' : '') + bonus.toFixed(2) + 's';
 								},
 
 								get cooldownTagBonusDisplay() {
@@ -1507,13 +1516,40 @@ function farmCalculator() {
 								},
 								// ========== 攻击力数轴线段(仅攻击作物): 重量区间↔攻击区间一一映射 + 可选分段起点 + 线段拖动反解重量 ==========
 								// data.js 各攻击作物 combat 配置(均可缺省, 缺省值保持旧行为):
-								//   maxAttack  最大攻击(攻击区间右端) —— 未配置时数轴线段整体隐藏, 攻击回退幂函数模型(attackPowerK/attackPowerExp)
+								//   maxAttack  最大攻击(攻击区间右端) —— 未配置时数轴线段整体隐藏, 攻击恒为基础攻击
 								//   minAttack  最小攻击(攻击区间左端, 即"最小重量"对应的攻击) —— 缺省=baseAttack 基础攻击(基础攻击≠最小攻击, 故需单独配置)
 								//   minWeight  最小重量(重量区间左端) —— 缺省=baseWeight 基准重量(基础重量≠最小重量; 经济作物的最小重量固定=最大重量×3%, 不读此项)
 								//   passStart  合格段起点攻击 —— 缺省=基础攻击×2
-								//   topStart   顶级段起点攻击 —— 缺省=区间最后5% (max - (max-min)×5%)
+								//   topStart   精锐段起点攻击 —— 缺省=区间最后5% (max - (max-min)×5%)
+								//   weightFit  刷重量取向 —— 'max'(缺省)重量往最大刷: 分色分段+标题评级+分段标值; 'min' 只适合往最小刷(冷却越短越好):
+								//               数轴不分段(静态灯柱纹), 隐藏标题评级与分段标值; 'both' 往最大/最小刷都合适: 数轴左侧镜像右侧
+								//               '精锐'、'合格'分段(镜像侧不做标值), 右侧分段标值保留
+								//   minCooldown/maxCooldown  冷却区间端点 —— 重量区间↔冷却区间线性一一映射(重量越小冷却越短),
+								//                             冷却输出值左右以数轴端点标值样式标注最小/最大冷却
 								// 映射: 重量区间[minWeight, maxWeight] ↔ 攻击区间[minAttack, maxAttack] 线性一一映射, 输入重量算出的攻击舍去小数;
-								//      重量输入失焦钳制到 [minWeight, maxWeight]; 标点数值舍去小数显示; 分段配色沿用原评级字色: NPC灰(拉完了) / 合格黄(人上人) / 顶级橙
+								//      重量输入失焦钳制到 [minWeight, maxWeight]; 标点数值舍去小数显示; 分段配色沿用原评级字色: NPC灰(拉完了) / 合格黄(人上人) / 精锐橙
+								
+								// 刷重量取向(见上 weightFit 注释): 决定数轴分段形态与评级/标值显隐
+								get attackFit() {
+								const fit = this.currentCrop?.combat?.weightFit;
+								return (fit === 'min' || fit === 'both') ? fit : 'max';
+								},
+								
+								// 冷却区间端点(未配置冷却区间或 baseCooldown=-666 时为 null): 供冷却输出值左右的最小/最大冷却标值
+								get cooldownRange() {
+								const c = this.currentCrop?.combat;
+								if (!c || c.baseCooldown === -666) return null;
+								const cdMin = Number(c.minCooldown);
+								const cdMax = Number(c.maxCooldown);
+								if (!isFinite(cdMin) || !isFinite(cdMax) || cdMax <= cdMin) return null;
+								return { min: cdMin, max: cdMax };
+								},
+								get cooldownMinText() { return this.cooldownRange ? this.cooldownRangeText(this.cooldownRange.min) : ''; },
+								get cooldownMaxText() { return this.cooldownRange ? this.cooldownRangeText(this.cooldownRange.max) : ''; },
+								cooldownRangeText(v) {
+								// 与冷却输出值同口径(1位小数)的端点标值
+								return (Math.round(v * 10) / 10).toFixed(1) + 's';
+								},
 								get attackGauge() {
 									const c = this.currentCrop?.combat;
 									if (!c) return null;
@@ -1524,15 +1560,20 @@ function farmCalculator() {
 									const clamp = (v) => Math.min(Math.max(v, min), max);
 									const p = Number(c.passStart), t = Number(c.topStart);
 									let t1 = Math.floor(clamp(isFinite(p) ? p : (c.baseAttack || 0) * 2));   // 合格段起点: 默认基础攻击×2, 舍去小数
-									let t2 = Math.floor(clamp(isFinite(t) ? t : max - (max - min) * 0.05)); // 顶级段起点: 默认区间最后5%, 舍去小数
+									let t2 = Math.floor(clamp(isFinite(t) ? t : max - (max - min) * 0.05)); // 精锐段起点: 默认区间最后5%, 舍去小数
 									if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
 									return { min, max, t1, t2 };
 								},
 								get attackGaugePct() {
-									const g = this.attackGauge;
-									if (!g) return { p1: 0, p2: 0 };
-									const span = g.max - g.min;
-									return { p1: (g.t1 - g.min) / span * 100, p2: (g.t2 - g.min) / span * 100 };
+								const g = this.attackGauge;
+								if (!g) return { p1: 0, p2: 0, m1: 0, m2: 0 };
+								const span = g.max - g.min;
+								const p1 = (g.t1 - g.min) / span * 100;
+								const p2 = (g.t2 - g.min) / span * 100;
+								// 'both' 镜像分段边界: 右侧合格/精锐分段起点的轴对称位置(仅 weightFit='both' 使用, 防与右侧交叉而取小)
+								const m1 = Math.min(100 - p1, p1);
+								const m2 = Math.min(100 - p2, m1);
+								return { p1, p2, m1, m2 };
 								},
 								get attackGaugeDotPct() {
 									const g = this.attackGauge;
@@ -1577,7 +1618,7 @@ function farmCalculator() {
 								},
 
 								attackGaugeLabelPos(pct) {
-									// 标点数值恒居中于其标点正下方(合格/顶级一致, 与两侧最小/最大攻击标值间留有间隙)
+									// 标点数值恒居中于其标点正下方(合格/精锐一致, 与两侧最小/最大攻击标值间留有间隙)
 									const p = Math.max(0, Math.min(100, Number(pct) || 0));
 									return 'left:' + p + '%;transform:translateX(-50%);';
 								},
@@ -1657,6 +1698,9 @@ function farmCalculator() {
 								},
 
 								init() {
+									// 滚动容器(x-data 根元素)在 init 时固化: 方法内 this.$el 随触发元素变化(点卡片时是按钮, 其 scrollTop 恒 0),
+									// 滚动读写与页面高度冻结必须用根元素, 否则保存/恢复滚动会静默失效
+									this._rootEl = (this.$el && this.$el.hasAttribute && this.$el.hasAttribute('x-data')) ? this.$el : document.querySelector('[x-data]');
 												this.restoreFromHash();
 												this.renderUnselectedTags();
 												this.loadHistory();
@@ -1703,6 +1747,8 @@ function farmCalculator() {
 												preloadSrcs.forEach(src => {
 																const img = new Image();
 																img.src = src;
+													// 提前解码入位图缓存: 之后首次显示/动画零解码卡顿(进入计算页掉帧的原因之一)
+													if (img.decode) img.decode().catch(() => {});
 												});
 								},
 
@@ -1726,7 +1772,7 @@ function farmCalculator() {
 								// 抽屉内容在退出瞬间清空会塌缩, 冻结后备案区全程停留在进入前的位置(视口下方/底部),
 								// 不再随页面高度塌缩上移到屏幕一半; 列表恢复后由退出分支解除冻结并重测列表高度
 								holdPageHeight() {
-									const root = this.$el;
+									const root = this._rootEl;   // x-data 根元素(滚动容器); this.$el 在点击链路中是触发按钮, 不可用
 									const outline = root && root.firstElementChild;
 									const foot = root && root.children[1];
 									const viewH = root ? root.clientHeight : window.innerHeight;
@@ -1735,8 +1781,27 @@ function farmCalculator() {
 								},
 
 								backToList() {
-												this.selectCategory(this.selectedCategory);
-												this.$el.scrollTop = 0;   // 滚动容器(x-data 根元素)归顶, 而非 window
+												this.selectCategory(this.selectedCategory);   // 返回保持进入计算页前的列表状态(含滚动位置), 编排见 returnToSavedList()
+								},
+
+								// 从计算页返回列表的过渡编排: 冻结页面高度 → 列表暂隐 → 抽屉滑出后整体淡入;
+								// 卡片不重播入场动画(保持离开前的列表状态), 淡入时恢复进入计算页前的页面滚动与列表内层滚动
+								returnToSavedList() {
+									this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置(不再随内容塌缩上移半屏)
+									this.cropRevealAnim = false;   // 返回不从头入场: 列表保持离开前状态随容器淡入
+									this.listUiVisible = false;
+									clearTimeout(this._returnTimer);
+									this._returnTimer = setTimeout(() => {
+										this.listUiVisible = true;
+										this.exitHoldMinH = '';   // 列表已回到布局, 解除高度冻结
+										this.$nextTick(() => {
+											// 先恢复页面滚动再重测列表高度(按恢复后的视口位置计算), 最后复位内层列表滚动
+											this._rootEl.scrollTop = this._savedPageScroll || 0;
+											this.fitCropScrollArea();
+											if (this.$refs.cropScroll) this.$refs.cropScroll.scrollTop = this._savedListScroll || 0;
+										});
+									}, 240);
+									this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
 								},
 
 								// 聚合菜单"果王参赛": 打开果王参赛详情面板(挂在聚合菜单按钮下方), 与其余弹层互斥
@@ -1751,20 +1816,17 @@ function farmCalculator() {
 								// 已处于该分类的列表页再点同分类按钮: 不清空搜索、不重载列表、不重播入场动画
 								// (从计算页返回不受影响: 那时 selectedCropId 非空, 不走此分支)
 								if (catId === this.selectedCategory && this.selectedCropId === null && this.listUiVisible) return;
-								// 离开计算页: 先隐藏列表/操作行, 抽屉滑出期间不占布局; 待完全滑出后延后 240ms 淡入进场
+								// 从计算页返回列表: 保持进入前的列表状态(搜索词/列表内容/滚动位置),
+								// 卡片不重播入场动画, 仅列表整体淡入过渡(编排见 returnToSavedList)
 								if (this.selectedCropId != null) {
-									this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置(不再随内容塌缩上移半屏)
-									this.listUiVisible = false;
-									setTimeout(() => {
-										this.listUiVisible = true;
-										this.exitHoldMinH = '';   // 列表已回到布局, 解除高度冻结
-										this.$nextTick(() => this.fitCropScrollArea());   // 列表可见后重测, 恢复进入前的列表高度/页脚位置
-									}, 240);
-									this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
+									this.returnToSavedList();
+								} else {
+									// 全新进入列表(首次载入/切换分类): 清空搜索并重播卡片入场动画
+									this.cropSearch = '';
+									this.cropRevealAnim = true;
+									this.revealNonce++;
 								}
-												this.cropSearch = '';
-												this.selectedCategory = catId;
-												this.revealNonce++;
+								this.selectedCategory = catId;
 												this.selectedCropId = null;
 												this.currentCrop = null;
 												this.focusMode = false;
@@ -1781,15 +1843,7 @@ function farmCalculator() {
 								selectCrop(crop) {
 												const real = crop.__ref || crop;   // 价值↓+ 的专属条目是副本, 解析回原始作物对象
 												if (this.selectedCropId === real.id) {
-													this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置
-													this.listUiVisible = false;
-													setTimeout(() => {
-														this.listUiVisible = true;
-														this.exitHoldMinH = '';
-														this.$nextTick(() => this.fitCropScrollArea());
-													}, 240);
-													this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
-																this.revealNonce++;
+													this.returnToSavedList();   // 再点同一作物 = 返回列表: 保持进入前的列表状态(含滚动位置)
 																this.selectedCropId = null;
 																this.currentCrop = null;
 																this.focusMode = false;
@@ -1798,11 +1852,17 @@ function farmCalculator() {
 												} else {
 																// 进入计算页: 抽屉延迟150ms+300ms自底部滑升, 过渡期间隐藏底部备案区(星夜)
 																this.hideFooterDuringDrawer(500);
+																clearTimeout(this._returnTimer);   // 若上一次返回过渡尚未完成, 撤销其恢复动作, 以本次进入为准
+																if (this.listUiVisible) {   // 仅列表可见(常规进入)时记录, 排除过渡中途的边缘状态
+																	// 记录离开列表时的滚动位置(页面 + 内层作物列表), 返回时原样恢复
+																	this._savedPageScroll = this._rootEl.scrollTop;
+																	this._savedListScroll = this.$refs.cropScroll ? this.$refs.cropScroll.scrollTop : 0;
+																}
 																this.selectedCropId = real.id;
 																this.currentCrop = real;
 																this.focusMode = true;
 																// 进入计算页回到页面顶部, 保证抽屉自视口底部滑升
-																this.$el.scrollTop = 0;   // 进入计算页回到容器顶部, 保证抽屉自视口底部滑升
+																this._rootEl.scrollTop = 0;   // 进入计算页回到容器顶部, 保证抽屉自视口底部滑升
 																this.cardMenuOpen = false;
 																this.guowangOpen = false;
 																this.suanguoOpen = false;
@@ -1825,7 +1885,15 @@ function farmCalculator() {
 												this.$nextTick(() => {
 																				if (this.selectedCropId === null && this.listUiVisible) { this.fitCropScrollArea(); }
 												});
-												this.renderUnselectedTags();
+												if (this.selectedCropId != null) {
+													// 进入计算页: 突变候选区(innerHTML 较大且位于价格卡下方, 滑升期间不可见)延后两帧渲染,
+													// 把解析/布局成本挪出点击帧 —— 仍在抽屉150ms延迟窗口内完成, 画面时序零差异
+													requestAnimationFrame(() => requestAnimationFrame(() => {
+														if (this.selectedCropId === real.id) this.renderUnselectedTags();
+													}));
+												} else {
+													this.renderUnselectedTags();
+												}
 								},
 
 								get hasCropIntro() {
@@ -2691,7 +2759,13 @@ function farmCalculator() {
 												}
 
 												// 从列表页经计算历史进入时抽屉自底部滑升, 过渡期间隐藏备案区; 从计算页切换作物无过渡, 不隐藏
-												if (this.selectedCropId === null) this.hideFooterDuringDrawer(500);
+												if (this.selectedCropId === null) {
+													this.hideFooterDuringDrawer(500);
+													clearTimeout(this._returnTimer);   // 撤销可能未完成的返回过渡, 防止其在计算页中途恢复滚动
+													// 记录离开列表时的滚动位置(页面 + 内层作物列表), 返回时原样恢复
+													this._savedPageScroll = this._rootEl.scrollTop;
+													this._savedListScroll = this.$refs.cropScroll ? this.$refs.cropScroll.scrollTop : 0;
+												}
 												this.selectedCropId = crop.id;
 												this.currentCrop = crop;
 												this.focusMode = true;

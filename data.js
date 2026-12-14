@@ -351,13 +351,20 @@ const battleTagGroups = {
 // growthSpeed=0为施工中, =1为正常.
 // baseCooldown=-666为不参与输出推演, 没有攻击.
 // 攻击区间(可缺省 maxAttack): 重量区间[minWeight, maxWeight]与攻击区间[minAttack, maxAttack]一一映射(线性插值),
-//   输入重量计算出的攻击舍去小数; 未配置 maxAttack 时数轴线段隐藏, 攻击回退旧幂函数模型(attackPowerK/attackPowerExp).
+//   输入重量计算出的攻击舍去小数; 未配置 maxAttack 时数轴线段隐藏, 攻击恒为基础攻击(旧幂函数模型 attackPowerK/attackPowerExp 已移除).
+//   区间端点(最小/最大攻击、最小/最大冷却)可为实数: 游戏面板按整数显示攻击、1位小数显示冷却, 端点真值需经调试台(debug.html)反推(样本越多越准).
+
 // 最小攻击(可缺省 minAttack): 攻击区间左端=最小重量对应的攻击, 基础攻击(baseAttack)≠最小攻击, 缺省=baseAttack.
 // 最小重量(可缺省 minWeight): 重量区间左端, 基础重量(baseWeight)≠最小重量, 缺省=baseWeight;
 //   攻击作物的最小重量不按"最大重量×3%"计算(经济作物固定3%), 填写后重量输入钳制到[minWeight, maxWeight], 拖动数轴线段也在该区间.
-// 数轴线段分段起点(可缺省): passStart 合格段起点(默认 基础攻击×2) / topStart 顶级段起点(默认 区间最后5%, 数值舍去小数).
-// 填写示例(委屈掌掌): combat: { baseWeight: 1.35, minWeight: 0.20, baseAttack: 27, minAttack: 9, maxAttack: 63, ... }
-//   → 重量区间[0.20, 1.89] 线性映射攻击区间[9, 63]; 六个值建议保持线性一致(基准重量1.35恰算出基础攻击27).
+// 冷却区间(可缺省 minCooldown/maxCooldown): 重量区间[minWeight, maxWeight]与冷却区间[minCooldown, maxCooldown]一一映射(线性插值),
+//   重量越小冷却越短; 未配置时冷却恒为基础冷却(旧锚点模型 cooldownWeightBonus 已移除).
+// 刷重量取向(可缺省 weightFit): 'max'=重量往最大刷, 攻击数轴照常分色分段+标题评级+分段标值(缺省);
+//   'min'=只适合往最小刷(冷却越短越好, 多为攻击特效向), 数轴不分段(静态灯柱纹), 不显示标题评级与分段标值, 仅两端标最值;
+//   'both'=往最大/最小刷都合适, 数轴左侧镜像右侧'精锐'、'合格'分段(镜像侧不做标值), 右侧分段标值保留.
+// 数轴线段分段起点(可缺省): passStart 合格段起点(默认 基础攻击×2) / topStart 精锐段起点(默认 区间最后5%, 数值舍去小数).
+// 填写示例(委屈掌掌): combat: { minWeight: 0.9, baseWeight: 1.35, baseAttack: 27, minAttack: 10, maxAttack: 63, minCooldown: 2.097917, maxCooldown: 2.9825, weightFit: 'max', ... }
+//   → 重量区间[0.9, 1.89] 线性映射攻击区间[10, 63]; 各锚点值建议保持线性一致(基准重量1.35恰算出基础攻击27/基础冷却2.5).
 const battleItemsData = [
 	{
 		id: 'item_weiquzhangzhang', name: '委屈掌掌', basePrice: 0, maxWeight: 1.89, growthSpeed: 1,
@@ -368,7 +375,9 @@ const battleItemsData = [
 			baseWeight: 1.35,
 			baseAttack: 27,
 			baseCooldown: 2.5,
-			cooldownWeightBonus: 0.193,
+			minCooldown: 2.0979167,
+			maxCooldown: 2.9825,
+			weightFit: 'max',
 			attackType: 'range',
 			rangeRadius: 8,
 			minAttack: 10,
@@ -384,7 +393,9 @@ const battleItemsData = [
 			baseWeight: 1.05,
 			baseAttack: 17,
 			baseCooldown: 4.5,
-			cooldownWeightBonus: 0.194,
+			minCooldown: 3.7725,
+			maxCooldown: 5.373,
+			weightFit: 'min',
 			attackType: 'range',
 			rangeRadius: 10.5,
 			minAttack: 6,
@@ -400,7 +411,9 @@ const battleItemsData = [
 			baseWeight: 1.2,
 			baseAttack: 14,
 			baseCooldown: 3,
-			cooldownWeightBonus: 0.202315,
+			minCooldown: 2.4942125,
+			maxCooldown: 3.606945,
+			weightFit: 'both',
 			attackType: 'range',
 			rangeRadius: 10.5,
 			minAttack: 5,
@@ -416,7 +429,9 @@ const battleItemsData = [
 			baseWeight: 1.65,
 			baseAttack: 30,
 			baseCooldown: 5,
-			cooldownWeightBonus: 0.19,
+			minCooldown: 4.2083333,
+			maxCooldown: 5.95,
+			weightFit: 'max',
 			attackType: 'single',
 			rangeRadius: 16,
 			minAttack: 11,
@@ -432,7 +447,9 @@ const battleItemsData = [
 			baseWeight: 1.2,
 			baseAttack: 36,
 			baseCooldown: 3.5,
-			cooldownWeightBonus: 0.21,
+			minCooldown: 2.8875,
+			maxCooldown: 4.235,
+			weightFit: 'max',
 			attackType: 'range',
 			rangeRadius: 10.5,
 			minAttack: 13,
@@ -448,7 +465,9 @@ const battleItemsData = [
 			baseWeight: 1.65,
 			baseAttack: 22,
 			baseCooldown: 7,
-			cooldownWeightBonus: 0.204,
+			minCooldown: 5.81,
+			maxCooldown: 8.428,
+			weightFit: 'max',
 			attackType: 'range',
 			rangeRadius: 16,
 			minAttack: 8,
@@ -464,7 +483,9 @@ const battleItemsData = [
 			baseWeight: 1.35,
 			baseAttack: 55,
 			baseCooldown: 5.5,
-			cooldownWeightBonus: 0.19758,
+			minCooldown: 4.594425,
+			maxCooldown: 6.58669,
+			weightFit: 'max',
 			attackType: 'single',
 			rangeRadius: 16,
 			minAttack: 20,
@@ -480,7 +501,9 @@ const battleItemsData = [
 			baseWeight: 1.35,
 			baseAttack: 39,
 			baseCooldown: 3.5,
-			cooldownWeightBonus: 0.21,
+			minCooldown: 2.8875,
+			maxCooldown: 4.235,
+			weightFit: 'max',
 			attackType: 'single',
 			rangeRadius: 4,
 			minAttack: 14,
@@ -496,7 +519,9 @@ const battleItemsData = [
 			baseWeight: 1.5,
 			baseAttack: 18,
 			baseCooldown: 4,
-			cooldownWeightBonus: 0.22,
+			minCooldown: 3.2666667,
+			maxCooldown: 4.88,
+			weightFit: 'max',
 			attackType: 'range',
 			rangeRadius: 16,
 			minAttack: 7,
@@ -512,7 +537,9 @@ const battleItemsData = [
 			baseWeight: 1.2,
 			baseAttack: 11,
 			baseCooldown: 4,
-			cooldownWeightBonus: 0.196752,
+			minCooldown: 3.34416,
+			maxCooldown: 4.787008,
+			weightFit: 'min',
 			attackType: 'single',
 			rangeRadius: 13.5,
 			minAttack: 4,
@@ -528,7 +555,7 @@ const battleItemsData = [
 			baseWeight: 1.05,
 			baseAttack: 600,
 			baseCooldown: -666,
-			cooldownWeightBonus: 0.1,
+			weightFit: 'max',
 			attackType: 'range',
 			rangeRadius: 12.5,
 			minAttack: 218,
@@ -544,7 +571,9 @@ const battleItemsData = [
 			baseWeight: 1.35,
 			baseAttack: 45,
 			baseCooldown: 5,
-			cooldownWeightBonus: 0.19,
+			minCooldown: 4.2083333,
+			maxCooldown: 5.95,
+			weightFit: 'max',
 			attackType: 'single',
 			rangeRadius: 8,
 			minAttack: 16,
@@ -560,10 +589,11 @@ const battleItemsData = [
 			baseWeight: 1.2,
 			baseAttack: 1,
 			baseCooldown: 9,
-			cooldownWeightBonus: 0.1,
+			minCooldown: 8.25,
+			maxCooldown: 9.9,
+			weightFit: 'min',
 			attackType: 'single',
 			rangeRadius: 6,
-			attackPowerK: 0.001, attackPowerExp: 0.001,
 		}
 	},
 ];

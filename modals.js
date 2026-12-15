@@ -384,6 +384,12 @@ SOFTWARE.
 				<img src="img/misc/songshu.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
 				<img src="img/misc/xiangrikui.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
 			</span>
+		<br>
+		    <span style="display:inline-flex; align-items:center; gap:4px; vertical-align:middle;">
+		        <img src="img/misc/zanghonghua.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
+                <img src="img/misc/lingzhi.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
+                <img src="img/misc/caomei.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
+		    </span>
 		<br>或天气有
 			<span style="display:inline-flex; align-items:center; gap:4px; vertical-align:middle;">
 				<img src="img/misc/caihong.png" alt="" style="max-width:15%; height:auto; border-radius:12px;">

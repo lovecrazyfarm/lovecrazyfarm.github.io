@@ -275,12 +275,7 @@
 								/* 冷却区间端点标值: 沿用攻击数轴两侧最值标值(attack-gauge-side)的小号灰字样式, 分列冷却输出值左右 */
 								.combat-card-body.cooldown-body { display: flex; align-items: center; justify-content: center; gap: 0.45rem; }
 								.cooldown-range-side { font-size: 0.6rem; line-height: 1; color: #64748b; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-								/* 圆圈问号(输入提示按钮): mask 抠出图标轮廓线条后填主题蓝(与攻击圆点同色), 清晰可辨 */
-								.input-hint-q {
-												background-color: #6366f1;
-												-webkit-mask: url('img/icons/icon_wenhao.png') center / contain no-repeat;
-												mask: url('img/icons/icon_wenhao.png') center / contain no-repeat;
-								}
+								/* 圆圈问号(输入提示按钮): 内联 SVG 直接绘制主题蓝线条, 不依赖图片加载与 CSS mask, 任何设备颜色一致 */
 								.combat-head-scale { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px rgba(49, 46, 129, 0.35); }
 								/* ========== 按钮轮廓 ========== */
 								.btn-outline {
@@ -639,7 +634,7 @@
 																										oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																									<button type="button" data-input-hint-btn @click="toggleInputHint()" x-cloak x-show="inputHintVisible" aria-label="输入说明"
 																										class="w-5 h-5 flex-shrink-0 flex items-center justify-center">
-																										<span class="input-hint-q w-4 h-4 block"></span>
+																										<svg class="input-hint-q w-[18px] h-[18px] block" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="10" cy="10" r="8.4" stroke="#6366f1" stroke-width="2.1"/><path d="M7 7.4C7 5.7 8.3 4.5 10 4.5C11.7 4.5 13 5.7 13 7.4C13 9 11.6 9.6 10.7 10.3C10.2 10.7 10 11.2 10 12L10 12.6" stroke="#6366f1" stroke-width="2.1" stroke-linecap="round"/><circle cx="10" cy="15.7" r="1.15" fill="#6366f1"/></svg>
 																									</button>
 																								</div>
 																				</div>
@@ -676,7 +671,7 @@
 																									</div>
 																									<button type="button" data-input-hint-btn @click="toggleInputHint()" x-cloak x-show="inputHintVisible" aria-label="输入说明"
 																										class="w-5 h-5 flex-shrink-0 flex items-center justify-center">
-																										<span class="input-hint-q w-4 h-4 block"></span>
+																										<svg class="input-hint-q w-[18px] h-[18px] block" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="10" cy="10" r="8.4" stroke="#6366f1" stroke-width="2.1"/><path d="M7 7.4C7 5.7 8.3 4.5 10 4.5C11.7 4.5 13 5.7 13 7.4C13 9 11.6 9.6 10.7 10.3C10.2 10.7 10 11.2 10 12L10 12.6" stroke="#6366f1" stroke-width="2.1" stroke-linecap="round"/><circle cx="10" cy="15.7" r="1.15" fill="#6366f1"/></svg>
 																									</button>
 																								</div>
 																				</div>
@@ -694,7 +689,7 @@
 																				<!-- weightFit=min(纯冷却向): 不分段数轴, 标题给白色建议文案; weightFit=both(镜像): 标题同为白色建议文案 -->
 																				<template x-if="attackFit === 'min'"><span class="combat-head-scale" style="color:#ffffff;">建议往小刷</span></template>
 																				<template x-if="attackFit === 'both'"><span class="combat-head-scale" style="color:#ffffff;">建议往最值刷</span></template>
-																				<img class="combat-detail-btn" src="img/icons/icon_wenhao.png" alt="明细" data-detail-btn @click="toggleAllDetails()">
+																				<svg class="combat-detail-btn" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" role="button" aria-label="明细" data-detail-btn @click="toggleAllDetails()"><circle cx="10" cy="10" r="8.4" stroke="#ffffff" stroke-width="2.1"/><path d="M7 7.4C7 5.7 8.3 4.5 10 4.5C11.7 4.5 13 5.7 13 7.4C13 9 11.6 9.6 10.7 10.3C10.2 10.7 10 11.2 10 12L10 12.6" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/><circle cx="10" cy="15.7" r="1.15" fill="#ffffff"/></svg>
 																			</div>
 																			<div class="combat-card-body" x-text="formattedAttack"></div>
 																			<template x-if="attackGauge">
@@ -758,7 +753,7 @@
 																			<div class="combat-card-head">
 																				<img class="combat-icon" src="img/icons/icon_shandian.png" alt="">
 																				<span class="combat-name" style="text-align: left;">冷却</span>
-																				<img class="combat-detail-btn" src="img/icons/icon_wenhao.png" alt="明细" data-detail-btn @click="toggleAllDetails()">
+																				<svg class="combat-detail-btn" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" role="button" aria-label="明细" data-detail-btn @click="toggleAllDetails()"><circle cx="10" cy="10" r="8.4" stroke="#ffffff" stroke-width="2.1"/><path d="M7 7.4C7 5.7 8.3 4.5 10 4.5C11.7 4.5 13 5.7 13 7.4C13 9 11.6 9.6 10.7 10.3C10.2 10.7 10 11.2 10 12L10 12.6" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/><circle cx="10" cy="15.7" r="1.15" fill="#ffffff"/></svg>
 																			</div>
 																			<!-- 冷却输出值左右标注冷却区间端点(左=最小冷却, 右=最大冷却), 与攻击数轴两端最值标值同款样式 -->
 																			<div class="combat-card-body cooldown-body">
@@ -895,7 +890,7 @@
 					<div class="text-xs text-slate-600 leading-relaxed">
 						<div><span class="font-semibold text-indigo-500">重量:</span> <span x-text="hintWeightRange"></span></div>
 						<div x-show="!currentCrop?.combat"><span class="font-semibold text-indigo-500">占比:</span> 3% ~ 100%</div>
-						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数(无加速)</div>
+						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数(无天气道具精灵提重加速)</div>
 					</div>
 				</div>
 

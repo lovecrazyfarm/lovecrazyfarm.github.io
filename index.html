@@ -59,13 +59,14 @@
 								}
 								.tag-flash { animation: tagFlash 1.8s ease-in-out; }
 
-								/* 作物列表入场动画: 首次进入或切换分类显示列表时, 卡片自左向右、自上而下快速淡入上浮(内敛无过冲);
-								   从计算页返回时不重播 — 列表保持离开前的状态(含滚动位置), 随容器整体淡入 */
+								/* 作物列表入场动画(回调为之前版本): 首次进入、切换分类、从计算页返回时卡片均逐个上浮回弹入场;
+									返回时错峰起点=离开时首个可见卡片, 滚动位置原样恢复, 就近逐个入场 */
 								@keyframes cropPopIn {
-								0% { opacity: 0; transform: translateY(8px) scale(.985); }
-								100% { opacity: 1; transform: translateY(0) scale(1); }
+									0% { opacity: 0; transform: translateY(16px) scale(.80); }
+									62% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+									100% { opacity: 1; transform: translateY(0) scale(1); }
 								}
-								.crop-card-anim { animation: cropPopIn .28s cubic-bezier(.25,.46,.45,.94) both; }
+								.crop-card-anim { animation: cropPopIn .46s cubic-bezier(.4,0,.2,1) both; }
 								/* 不再常驻 will-change: 几十张卡片各占一层合成层会拖慢滚动与抽屉过渡, transform/opacity 动画浏览器本就会自动提升 */
 								/* 抽屉过渡GPU提示: 仅在过渡进行期间由 x-transition 类挂载(过渡结束随类移除, 零常驻开销), 抽屉提前提升为合成层, 滑升/收回不掉帧 */
 								.drawer-gpu { will-change: transform; }
@@ -117,6 +118,8 @@
 
 								/* 搜索框占位文本居中 (输入文字仍左对齐) */
 								.search-input::placeholder { text-align: center; }
+					/* 重量输入框提示"≤最大重量"(无空格无kg后缀, 占位文本自动居中且输入值仍左对齐): 字号略小于正文且数值去尾零(如≤204), 原输入框宽度即可完整显示 */
+					.weight-input::placeholder { font-size: 10px; color: #a5b4fc; text-align: center; }
 
 								/* 滚动容器化: 文档本体锁死, 由页面容器承担滚动 — iOS Safari 主文档橡皮筋回弹无法用 CSS 关闭, 换内部容器滚动即无回弹 */
 								html, body { height: 100%; overflow: hidden; }
@@ -517,9 +520,9 @@
 
 																				<div class="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
 																								<template x-for="(crop, ci) in filteredCrops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
-																												<button @click="selectCrop(crop)"
-																																				:class="cropRevealAnim ? 'crop-card-anim' : ''"   // 返回列表时不加, 卡片不重播入场动画
-																																				class="flex flex-col items-center w-full p-1 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(ci, 12) * 0.025 + 's'">
+																												<button data-crop-card @click="selectCrop(crop)"
+																																				:class="cropRevealAnim ? 'crop-card-anim' : ''"   // 返回列表时也重播(错峰起点见 revealDelayOrigin)
+																																				class="flex flex-col items-center w-full p-1 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(Math.max(ci - revealDelayOrigin, 0), 28) * 0.035 + 's'">
 																																<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
 																																				<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
 																																								:alt="crop.name"
@@ -629,8 +632,8 @@
 																								<!-- 重量输入栏(仅攻击作物, 保持原位左对齐不居中): 占比/时间输入不适用; 输入框后圆圈问号(空输入显示, 主题蓝轮廓)点击弹出输入说明(全局弹窗) -->
 																								<div x-cloak x-show="currentCrop?.combat" class="w-fit mt-1 flex items-center gap-1.5 relative" data-input-row>
 																									<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">重量</label>
-																									<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputAttackEl"
-																										class="w-14 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																									<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputAttackEl" :placeholder="weightPlaceholder"
+																										class="w-14 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 weight-input"
 																										oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																									<button type="button" data-input-hint-btn @click="toggleInputHint()" x-cloak x-show="inputHintVisible" aria-label="输入说明"
 																										class="w-5 h-5 flex-shrink-0 flex items-center justify-center">
@@ -646,8 +649,8 @@
 																								<div class="w-fit mx-auto flex flex-row items-center gap-1 relative" data-input-row>
 																									<div class="flex flex-row items-center gap-1">
 																										<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">重量</label>
-																										<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputEl"
-																											class="w-14 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																										<input type="text" x-model="weightInput" @input="updateFromWeight" @blur="handleWeightBlur" x-ref="weightInputEl" :placeholder="weightPlaceholder"
+																											class="w-14 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200 weight-input"
 																											oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
 																									</div>
 																									<div class="flex flex-row items-center gap-1">
@@ -890,7 +893,7 @@
 					<div class="text-xs text-slate-600 leading-relaxed">
 						<div><span class="font-semibold text-indigo-500">重量:</span> <span x-text="hintWeightRange"></span></div>
 						<div x-show="!currentCrop?.combat"><span class="font-semibold text-indigo-500">占比:</span> 3% ~ 100%</div>
-						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数(无天气道具精灵提重加速)</div>
+						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数(无加速)</div>
 					</div>
 				</div>
 
@@ -988,7 +991,8 @@ function farmCalculator() {
 								selectedCategory: 'cat_putong',
 								selectedCropId: null,
 								revealNonce: 0,
-								cropRevealAnim: true,   // 卡片入场动画开关: 首次进入/切换分类时开启; 从计算页返回时关闭(列表原样淡入, 不从头入场)
+								cropRevealAnim: true,   // 卡片入场动画开关: 首次进入/切换分类/从计算页返回时均重播入场动画
+								revealDelayOrigin: 0,   // 入场错峰起点卡片序号: 首次进入/切换分类=0; 从计算页返回=离开时首个可见卡片
 								_savedPageScroll: 0,    // 进入计算页前的页面滚动位置(x-data 根元素), 返回时恢复
 								_savedListScroll: 0,    // 进入计算页前作物列表内层滚动位置, 返回时恢复
 								_returnTimer: null,     // 返回列表过渡的延时句柄; 快速再进计算页时撤销, 防止陈旧的滚动恢复
@@ -1668,6 +1672,12 @@ function farmCalculator() {
 												return minW.toFixed(2) + ' ~ ' + maxW.toFixed(2) + ' kg';
 								},
 
+								// 重量输入框提示文本: "≤最大重量"(数值与其左边的小于等于号, 不加空格与kg后缀)
+								get weightPlaceholder() {
+									return this.currentCrop && this.currentCrop.maxWeight != null
+										? '≤' + this.currentCrop.maxWeight.toFixed(2).replace(/\.?0+$/, '') : '';
+								},
+
 								get inputHintVisible() {
 												// 圆圈问号显隐: 跟随"最后一个输入框"的空/非空 —— 仅重量(攻击作物)看重量 / 重量+占比看占比 / 全有看时间
 												if (!this.currentCrop) return false;
@@ -1702,6 +1712,11 @@ function farmCalculator() {
 												this.loadStars();
 												// 点击/滚动/滑动弹窗之外区域时自动关闭
 												this.bindOutsideClose();
+												// 分享链接兜底: 页面已在当前标签打开时再点分享链接(地址仅 hash 变化, 不触发整页加载),
+												// 重新加载以还原分享配置 —— 否则停留在旧状态, 计算配置与突变快捷开关(优选/拉满/近期)等表现异常
+												window.addEventListener('hashchange', () => {
+													if (location.hash.startsWith('#c=')) location.reload();
+												});
 												// 清空任意输入框 → 查看按钮与提示回到默认状态(不提示、不可查看)
 												['weightInput', 'percentInput', 'timeInput'].forEach(key => {
 																this.$watch(key, () => {
@@ -1779,14 +1794,16 @@ function farmCalculator() {
 												this.selectCategory(this.selectedCategory);   // 返回保持进入计算页前的列表状态(含滚动位置), 编排见 returnToSavedList()
 								},
 
-								// 从计算页返回列表的过渡编排: 冻结页面高度 → 列表暂隐 → 抽屉滑出后整体淡入;
-								// 卡片不重播入场动画(保持离开前的列表状态), 淡入时恢复进入计算页前的页面滚动与列表内层滚动
+								// 从计算页返回列表的过渡编排: 冻结页面高度 → 列表暂隐 → 抽屉滑出后重播卡片入场动画(与首次进入同款;
+								// 错峰起点=离开时首个可见卡片), 恢复进入计算页前的页面滚动与列表内层滚动
 								returnToSavedList() {
 									this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置(不再随内容塌缩上移半屏)
-									this.cropRevealAnim = false;   // 返回不从头入场: 列表保持离开前状态随容器淡入
 									this.listUiVisible = false;
 									clearTimeout(this._returnTimer);
 									this._returnTimer = setTimeout(() => {
+										this.revealDelayOrigin = this._savedRevealOrigin || 0;   // 错峰起点: 离开列表时首个可见卡片
+										this.cropRevealAnim = true;   // 返回也重播卡片入场动画(与首次进入同款)
+										this.revealNonce++;   // 重建卡片节点, 动画随列表显现起播
 										this.listUiVisible = true;
 										this.exitHoldMinH = '';   // 列表已回到布局, 解除高度冻结
 										this.$nextTick(() => {
@@ -1797,6 +1814,19 @@ function farmCalculator() {
 										});
 									}, 240);
 									this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
+								},
+
+								// 离开列表时首个(仍部分)可见的卡片序号: 返回重播入场动画以此为错峰起点,
+								// 深滚动位置恢复后可见卡片也从 0 延迟起就近逐个入场, 不必等待前方所有卡片的错峰
+								firstVisibleCropIndex() {
+									const wrap = this.$refs.cropScroll;
+									if (!wrap) return 0;
+									const cards = wrap.querySelectorAll('[data-crop-card]');
+									const wrapTop = wrap.getBoundingClientRect().top;
+									for (let i = 0; i < cards.length; i++) {
+										if (cards[i].getBoundingClientRect().bottom > wrapTop) return i;   // 首个未被滚过视口上缘的卡片
+									}
+									return 0;
 								},
 
 								// 聚合菜单"果王参赛": 打开果王参赛详情面板(挂在聚合菜单按钮下方), 与其余弹层互斥
@@ -1812,13 +1842,14 @@ function farmCalculator() {
 								// (从计算页返回不受影响: 那时 selectedCropId 非空, 不走此分支)
 								if (catId === this.selectedCategory && this.selectedCropId === null && this.listUiVisible) return;
 								// 从计算页返回列表: 保持进入前的列表状态(搜索词/列表内容/滚动位置),
-								// 卡片不重播入场动画, 仅列表整体淡入过渡(编排见 returnToSavedList)
+								// 卡片重播入场动画(错峰起点=离开时首个可见卡片), 编排见 returnToSavedList
 								if (this.selectedCropId != null) {
 									this.returnToSavedList();
 								} else {
-									// 全新进入列表(首次载入/切换分类): 清空搜索并重播卡片入场动画
+									// 全新进入列表(首次载入/切换分类): 清空搜索并重播卡片入场动画(错峰从首卡开始)
 									this.cropSearch = '';
 									this.cropRevealAnim = true;
+									this.revealDelayOrigin = 0;   // 全新进入错峰起点复位为首卡
 									this.revealNonce++;
 								}
 								this.selectedCategory = catId;
@@ -1852,6 +1883,7 @@ function farmCalculator() {
 																	// 记录离开列表时的滚动位置(页面 + 内层作物列表), 返回时原样恢复
 																	this._savedPageScroll = this._rootEl.scrollTop;
 																	this._savedListScroll = this.$refs.cropScroll ? this.$refs.cropScroll.scrollTop : 0;
+																	this._savedRevealOrigin = this.firstVisibleCropIndex();   // 返回重播入场动画的错峰起点(首个可见卡片)
 																}
 																this.selectedCropId = real.id;
 																this.currentCrop = real;
@@ -2942,23 +2974,27 @@ function farmCalculator() {
 								},
 
 								shareConfig() {
-												if (!this.currentCrop) return;
-												const payload = {
-																c: this.currentCrop.id,
-																w: this.weightInput,
-																p: this.percentInput,
-																t: this.timeInput,
-																g: this.getUniqueTagIds(this.currentCrop).filter(id => this.checkedTags.get(id) === true),
-												};
-												// 链接固定用正式域名, 换域名时只需改 SHARE_BASE 常量
-												const url = SHARE_BASE + '#c=' + encodeURIComponent(btoa(JSON.stringify(payload)));
-												this.copyText(url);
+									if (!this.currentCrop) return;
+									const payload = {
+										c: this.currentCrop.id,
+										w: this.weightInput,
+										p: this.percentInput,
+										t: this.timeInput,
+										g: this.getUniqueTagIds(this.currentCrop).filter(id => this.checkedTags.get(id) === true),
+									};
+									// 链接固定用正式域名, 换域名时只需改 SHARE_BASE 常量
+									const url = SHARE_BASE + '#c=' + encodeURIComponent(btoa(JSON.stringify(payload)));
+									// 前文补充: 作物名 · 重量 · 突变数(干净简短直观, 不含价格), 链接换行跟在后面
+									const parts = [this.currentCrop.name];
+									if (this.weightInput) parts.push(this.weightInput + 'kg');
+									parts.push(payload.g.length > 0 ? '突变' + payload.g.length + '个' : '无突变');
+									this.copyText('疯狂农场计算: ' + parts.join(' · ') + '\n' + url);
 								},
 
 								async copyText(text) {
 												try {
 																await navigator.clipboard.writeText(text);
-																this.showToast('分享链接已复制, 快发给好友吧');
+																this.showToast('分享内容已复制, 快发给好友吧');
 												} catch (e) {
 																const ta = document.createElement('textarea');
 																ta.value = text;
@@ -2967,7 +3003,7 @@ function farmCalculator() {
 																ta.select();
 																try {
 																				document.execCommand('copy');
-																				this.showToast('分享链接已复制, 快发给好友吧');
+																				this.showToast('分享内容已复制, 快发给好友吧');
 																} catch (e2) {
 																				this.showToast('复制失败, 请手动复制地址栏链接');
 																}

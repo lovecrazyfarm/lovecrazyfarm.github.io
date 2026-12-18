@@ -979,7 +979,7 @@
 <script>
 // ==================== Alpine.js 组件 ====================
 // 分享链接固定指向正式域名 (无论页面从何处打开, 复制的都是公网可访问的链接)
-const SHARE_BASE = 'https://fknc666.cn/index.html';
+const SHARE_BASE = 'https://fknc666.cn/';
 
 // "近期"勾选框一键选中/取消的突变集合: 活动轮换时只需维护此数组, 勾选/取消与勾选状态联动均以此为准。
 // 注意: "活动突变"分组的划分(哪些突变属于活动突变)以 data.js 的 tagGroups.group_activity 为准, 不由本数组决定
@@ -2988,7 +2988,7 @@ function farmCalculator() {
 									const parts = [this.currentCrop.name];
 									if (this.weightInput) parts.push(this.weightInput + 'kg');
 									parts.push(payload.g.length > 0 ? '突变' + payload.g.length + '个' : '无突变');
-									this.copyText('疯狂农场计算: ' + parts.join(' · ') + '\n' + url);
+									this.copyText(parts.join(' · ') + '\n' + url);
 								},
 
 								async copyText(text) {

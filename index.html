@@ -2987,8 +2987,8 @@ function farmCalculator() {
 									// 前文补充: 作物名 · 重量 · 突变数(干净简短直观, 不含价格), 链接换行跟在后面
 									const parts = [this.currentCrop.name];
 									if (this.weightInput) parts.push(this.weightInput + 'kg');
-									parts.push(payload.g.length > 0 ? '突变' + payload.g.length + '个' : '无突变');
-									this.copyText(parts.join(' · ') + '\n' + url);
+									parts.push(payload.g.length > 0 ? payload.g.length + '个突变' : '无突变');
+									this.copyText(parts.join(' · ') + ': ' + '\n' + url);
 								},
 
 								async copyText(text) {

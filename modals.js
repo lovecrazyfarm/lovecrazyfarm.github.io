@@ -292,9 +292,7 @@ const modals = {
 			'【开源许可】',
 			'本工具采用 MIT 许可证。',
 			'https://github.com/lovecrazyfarm/lovecrazyfarm.github.io',
-			'本工具使用了以下第三方开源软件，其许可条款一并列于下方。',
-			'<br>',
-
+			'本工具使用了以下第三方开源软件，其许可条款一并列于下方。<br>',
 
             '1. Alpine.js',
 `MIT License

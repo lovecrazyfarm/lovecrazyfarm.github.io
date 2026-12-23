@@ -136,7 +136,7 @@ const exclusiveGroups = [
 // mutImage(可缺省): 专属突变作物图片 — 计算页勾选专属突变或列表"全部"模式时替换显示, 取消/其他模式回原图
 const itemsData = [
 	// 幻彩
-	{ id: 'item_mantuoluo_0', name: '曼陀罗', basePrice: 1, maxWeight: 999, growthSpeed: -404, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.HYH.color, priority: FC.HYH.priority,
+	{ id: 'item_mantuoluo_0', name: '曼陀罗', basePrice: 0, maxWeight: 999, growthSpeed: -404, categories: ['cat_putong'], tagGroups: ['group_basic', 'group_activity'], fillColor: FC.HYH.color, priority: FC.HYH.priority,
 	    story:{body:'第4届果王争霸赛奖励'},
 	},
 

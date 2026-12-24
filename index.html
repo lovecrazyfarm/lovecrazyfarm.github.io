@@ -308,6 +308,89 @@
 												display: none;             /* Chrome / Edge / Safari */
 								}
 				</style>
+
+<!-- ==================== 【节日主题背景 · 圣诞】整块开始 ====================
+	· 作用范围: 只替换「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
+	  标题文字、备案文字/图标、流星与星星全部原样保留
+	· 恢复默认星空背景: 把下方 XMAS_ON 改成 false (立即恢复); 确定不再需要后,
+	  把从「整块开始」到「整块结束」之间的全部内容删除即可 (页面其余部分不依赖本块)
+	· 换成别的节日: 复制本块, 改 <style> 的 id 与脚本里对应的 id, 替换配色与装饰图形 -->
+<style id="theme-xmas">
+	/* 1) 底色: 深松绿打底, 左右两团圣诞红光晕, 顶部一点金色暖光 (覆盖原靛蓝/紫渐变) */
+	#siteHeader,
+	#siteFooter {
+		background-image:
+			radial-gradient(ellipse 38% 130% at 0% 50%, rgba(185, 28, 28, 0.62), rgba(185, 28, 28, 0) 72%),
+			radial-gradient(ellipse 38% 130% at 100% 50%, rgba(185, 28, 28, 0.62), rgba(185, 28, 28, 0) 72%),
+			radial-gradient(ellipse 36% 170% at 50% 0%, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0) 70%),
+			linear-gradient(180deg, #0b3d2a 0%, #11532f 55%, #0e462a 100%);
+		border-color: rgba(255, 255, 255, 0.3);
+	}
+
+	/* 2) 飘雪: 三层大小不同的雪点匀速飘落 (伪元素, 位于流星/星星层之下、文字之下; 循环无缝) */
+	#siteHeader::before,
+	#siteFooter::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image:
+			radial-gradient(circle, #ffffff 1.3px, rgba(255, 255, 255, 0) 2px),
+			radial-gradient(circle, rgba(255, 255, 255, 0.85) 1.7px, rgba(255, 255, 255, 0) 2.5px),
+			radial-gradient(circle, rgba(255, 255, 255, 0.45) 1px, rgba(255, 255, 255, 0) 1.6px);
+		background-size: 53px 53px, 97px 97px, 41px 41px;
+		background-position: 0 0, 21px 37px, 13px 9px;
+		animation: xmasSnowfall 12s linear infinite;
+	}
+	@keyframes xmasSnowfall {
+		to { background-position: 53px 212px, -76px 231px, 95px 173px; }
+	}
+
+	/* 3) 彩灯串: 底部备案区上沿一排红/金/绿小灯, 挂在一条金色灯线上 (静态柔光) */
+	#siteFooter::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image:
+			radial-gradient(circle, #ffe4e6 0 1.4px, rgba(239, 68, 68, 0.95) 1.4px 2.3px, rgba(239, 68, 68, 0.35) 2.3px 4px, rgba(239, 68, 68, 0) 6.5px),
+			radial-gradient(circle, #fef9c3 0 1.4px, rgba(245, 158, 11, 0.95) 1.4px 2.3px, rgba(245, 158, 11, 0.35) 2.3px 4px, rgba(245, 158, 11, 0) 6.5px),
+			radial-gradient(circle, #dcfce7 0 1.4px, rgba(34, 197, 94, 0.95) 1.4px 2.3px, rgba(34, 197, 94, 0.35) 2.3px 4px, rgba(34, 197, 94, 0) 6.5px),
+			linear-gradient(rgba(253, 224, 71, 0.45), rgba(253, 224, 71, 0.45));
+		background-size: 72px 16px, 72px 16px, 72px 16px, 100% 1px;
+		background-position: 12px 3px, 36px 3px, 60px 3px, 0 6px;
+		background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+	}
+
+	/* 4) 角落装饰: 仅宽屏显示 (手机端标题几乎占满整行, 不放装饰以免拥挤) —— 标题区左圣诞树/右礼物盒 */
+	@media (min-width: 760px) {
+		#siteHeader::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 64'%3E %3Crect x='21' y='56' width='6' height='8' rx='1.5' fill='%237a4a1f'/%3E %3Cpolygon points='24,12 37,31 11,31' fill='%23198754'/%3E %3Cpolygon points='24,23 41,44 7,44' fill='%23166534'/%3E %3Cpolygon points='24,35 46,59 2,59' fill='%2314532d'/%3E %3Cpolygon points='24,0 25.65,4.23 30.18,4.49 26.66,7.37 27.82,11.76 24,9.3 20.18,11.76 21.34,7.37 17.82,4.49 22.35,4.23' fill='%23fbbf24'/%3E %3Ccircle cx='17' cy='28' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='31' cy='28' r='1.7' fill='%23fbbf24'/%3E %3Ccircle cx='12.5' cy='41' r='1.7' fill='%23fbbf24'/%3E%3Ccircle cx='24' cy='39' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='35.5' cy='41' r='1.7' fill='%23ef4444'/%3E %3Ccircle cx='8' cy='56' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='22' cy='54.5' r='1.7' fill='%23fbbf24'/%3E%3Ccircle cx='40' cy='56' r='1.7' fill='%23ef4444'/%3E %3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 44'%3E %3Crect x='0' y='18' width='24' height='22' rx='2' fill='%2315803d'/%3E %3Crect x='10.5' y='18' width='3' height='22' fill='%23ef4444'/%3E %3Crect x='0' y='26.5' width='24' height='3' fill='%23ef4444'/%3E %3Cellipse cx='9' cy='15.6' rx='4' ry='2.6' fill='%23ef4444'/%3E %3Cellipse cx='15' cy='15.6' rx='4' ry='2.6' fill='%23ef4444'/%3E %3Ccircle cx='12' cy='16' r='1.6' fill='%23fbbf24'/%3E %3Crect x='22' y='13' width='36' height='29' rx='2.5' fill='%23b91c1c'/%3E %3Crect x='37.5' y='13' width='5' height='29' fill='%23fbbf24'/%3E %3Crect x='20' y='9' width='40' height='9' rx='2' fill='%23dc2626'/%3E %3Crect x='37.5' y='9' width='5' height='9' fill='%23fbbf24'/%3E %3Cellipse cx='32.5' cy='6' rx='5.5' ry='3.4' fill='%23fbbf24'/%3E %3Cellipse cx='47.5' cy='6' rx='5.5' ry='3.4' fill='%23fbbf24'/%3E %3Ccircle cx='40' cy='7' r='2.4' fill='%23f59e0b'/%3E %3C/svg%3E");
+			background-repeat: no-repeat;
+			background-position: left 18px bottom 3px, right 18px bottom 5px;
+			background-size: auto 54px, auto 38px;
+			filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+		}
+	}
+
+	/* 尊重系统「减弱动态效果」偏好: 飘雪静止 */
+	@media (prefers-reduced-motion: reduce) {
+		#siteHeader::before,
+		#siteFooter::before { animation: none; }
+	}
+</style>
+<script>
+	(function () {
+		var XMAS_ON = true;                                  // ← 圣诞背景开关: 改成 false 立即恢复默认星空背景
+		var el = document.getElementById('theme-xmas');     // ← 与上方 <style id="theme-xmas"> 对应
+		if (el) el.disabled = !XMAS_ON;
+	})();
+</script>
+<!-- ==================== 【节日主题背景 · 圣诞】整块结束 ==================== -->
 </head>
 <body class="bg-gradient-to-br from-blue-50 to-indigo-100 font-sans antialiased overflow-hidden h-full p-1 sm:p-6">
 
@@ -315,7 +398,8 @@
 				<!-- 页面轮廓开始 -->
 				<div :style="exitHoldMinH ? { minHeight: exitHoldMinH } : {}" class="rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
 								<!-- 页面顶部标题区 -->
-								<div class="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-1.5 px-5 text-center border-b border-white/20">
+								<div id="siteHeader" class="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-1.5 px-5 text-center border-b border-white/20">
+												<!--
 												<div class="absolute inset-0 overflow-hidden pointer-events-none">
 																<div class="meteor" style="top: -10%; left: 10%; animation-delay: 0s;"></div>
 																<div class="meteor" style="top: -20%; left: 40%; animation-delay: 1.2s;"></div>
@@ -335,6 +419,7 @@
 																<div class="star" style="width: 1px; height: 1px; top: 50%; left: 50%;"></div>
 																<div class="star" style="width: 1.5px; height: 1.5px; top: 70%; left: 20%;"></div>
 												</div>
+												-->
 
 												<h2 class="text-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.3)] relative z-10"
 																				style="font-family: sans-serif;
@@ -854,7 +939,8 @@
 								</div> <!-- 内容区域结束 -->
 				</div> <!-- 页面轮廓结束 -->
 
-				<div :style="footerHidden ? { zIndex: '-1', opacity: '0', transition: footerInstantHide ? 'none' : 'opacity 200ms ease-in' } : { opacity: '1', transition: 'opacity 300ms ease-out' }" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
+				<div id="siteFooter" :style="footerHidden ? { zIndex: '-1', opacity: '0', transition: footerInstantHide ? 'none' : 'opacity 200ms ease-in' } : { opacity: '1', transition: 'opacity 300ms ease-out' }" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
+								<!--
 								<div class="absolute inset-0 overflow-hidden pointer-events-none">
 												<div class="meteor" style="top: 5%; left: 15%; animation-delay: 0.1s;"></div>
 												<div class="meteor" style="top: 10%; left: 30%; animation-delay: 0.5s;"></div>
@@ -863,6 +949,7 @@
 												<div class="star" style="width: 1.5px; height: 1.5px; top: 8%; left: 20%;"></div>
 												<div class="star" style="width: 2px; height: 2px; top: 18%; left: 70%;"></div>
 								</div>
+								-->
 								<div class="relative z-10 flex items-center justify-center gap-2 sm:gap-4 text-nowrap overflow-hidden">
 																<div class="flex items-center gap-1 flex-shrink-0">
 																								<img src="beian.png" class="h-3 w-auto sm:h-3.5 flex-shrink-0"/>

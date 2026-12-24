@@ -360,23 +360,6 @@
 		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));
 	}
 
-	/* 5) 彩灯串: 底部备案区上沿一条条下垂弧线的灯线, 每个弧底挂一盏小灯 (红/金/薄荷/蓝轮换) */
-	#siteFooter::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		background-image:
-			radial-gradient(circle, #ffffff 0 1.2px, #ff6b7a 1.2px 2.7px, rgba(255, 107, 122, 0.42) 2.7px 4.4px, rgba(255, 107, 122, 0) 6px),
-			radial-gradient(circle, #ffffff 0 1.2px, #ffd45e 1.2px 2.7px, rgba(255, 212, 94, 0.42) 2.7px 4.4px, rgba(255, 212, 94, 0) 6px),
-			radial-gradient(circle, #ffffff 0 1.2px, #7fe3c0 1.2px 2.7px, rgba(127, 227, 192, 0.42) 2.7px 4.4px, rgba(127, 227, 192, 0) 6px),
-			radial-gradient(circle, #ffffff 0 1.2px, #9ec5ff 1.2px 2.7px, rgba(158, 197, 255, 0.42) 2.7px 4.4px, rgba(158, 197, 255, 0) 6px),
-			radial-gradient(ellipse 13px 7px at 50% 0, rgba(255, 236, 170, 0) 6.2px, rgba(255, 236, 170, 0.85) 6.2px 7.6px, rgba(255, 236, 170, 0) 7.8px);
-		background-size: 104px 18px, 104px 18px, 104px 18px, 104px 18px, 26px 9px;
-		background-position: 13px 0, 39px 0, 65px 0, 91px 0, 0 0;
-		background-repeat: repeat-x;
-	}
-
 	/* 6) 飘雪: 雪花由下方脚本逐片随机生成 (大小/速度/透明度/起点/摇摆/漂移各不相同), 这里只定义运动方式。
 	   外层负责下落 (含少量整体横向漂移), 内层负责左右摇摆; xc 为少量缓慢旋转的大雪花晶片 */
 	.xf {

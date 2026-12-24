@@ -549,19 +549,7 @@
 																:title="cardMenuOpen ? '收起' : '更多'">
 																<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
 																</button>
-																<div x-cloak x-show="cardMenuOpen" x-transition data-card-menu-pop
-																class="absolute top-full right-0 mt-1 w-36 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-100 shadow-lg p-1.5 z-40 text-left space-y-0.5">
-																<div @click="toggleCardGuowang()" x-show="currentCrop?.guowangInfo"
-																class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors">
-																果王参赛 <span x-text="currentCrop?.guowangInfo?.lines?.length ?? 0"></span> 次
-																</div>
-																<div @click="toggleStar(currentCrop?.id)"
-																class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 hover:bg-indigo-50 cursor-pointer transition-colors">
-																<span x-text="isStarred(currentCrop?.id) ? '取消收藏' : '收藏'"></span>
-																</div>
-																<div @click="shareFromMenu(); cardMenuOpen = false"
-																class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 hover:bg-indigo-50 cursor-pointer transition-colors">分享计算</div>
-																</div>
+																<!-- 聚合菜单弹层已移至 body 层(fixed 挂视口, 搜索 data-card-menu-pop): 价格卡 overflow-hidden 会截断卡内 absolute 弹层 -->
 																<!-- 果王参赛详情面板: 挂在聚合菜单按钮下方, 限制在价格卡内(超出滚动) -->
 																<div x-cloak x-show="guowangOpen && currentCrop?.guowangInfo" x-transition data-guowang-pop
 																class="absolute top-full right-0 mt-1 w-fit max-w-[70vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-amber-200 shadow-lg z-40 text-left">
@@ -896,6 +884,20 @@
 						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数 (无天气道具果精灵加速)</div>
 					</div>
 				</div>
+				<!-- 计算页右上角聚合菜单弹层(全局唯一, fixed 挂视口突破价格卡裁剪): 果王参赛/收藏/分享计算; 打开时由 positionCardMenu 定位到"三"按钮右对齐下方 -->
+				<div x-cloak x-show="cardMenuOpen" x-transition.opacity.duration.150ms id="cardMenuPop" data-card-menu-pop style="visibility: hidden;"
+					class="fixed w-36 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-100 shadow-lg p-1.5 z-[120] text-left space-y-0.5">
+					<div @click="toggleCardGuowang()" x-show="currentCrop?.guowangInfo"
+					class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors">
+					果王参赛 <span x-text="currentCrop?.guowangInfo?.lines?.length ?? 0"></span> 次
+					</div>
+					<div @click="toggleStar(currentCrop?.id)"
+					class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 hover:bg-indigo-50 cursor-pointer transition-colors">
+					<span x-text="isStarred(currentCrop?.id) ? '取消收藏' : '收藏'"></span>
+					</div>
+					<div @click="shareFromMenu(); cardMenuOpen = false"
+					class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-600 hover:bg-indigo-50 cursor-pointer transition-colors">分享计算</div>
+				</div>
 
 				<div x-show="modalOpen" style="display: none;"  @click.away="modalOpen = false" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm" x-transition.opacity.duration.200ms>
 								<div class="bg-white rounded-2xl max-w-[350px] w-[85%] shadow-xl max-h-[80vh] flex flex-col" @click.stop>
@@ -1138,6 +1140,28 @@ function farmCalculator() {
 												pop.style.left = Math.round(left) + 'px';
 												pop.style.top = Math.round(top) + 'px';
 												pop.style.visibility = 'visible';
+								},
+
+							// 聚合菜单弹层定位: 锚到"三"按钮右对齐下方(fixed 挂视口, 不受价格卡 overflow-hidden 裁剪);
+							// 左右钳位不出视口, 下方放不下时翻到按钮上方; 定位期间暂不可见, 防在左上角闪现
+							positionCardMenu() {
+										const pop = document.getElementById('cardMenuPop');
+										if (!pop || !this.cardMenuOpen) return;
+										const btn = document.querySelector('[data-card-menu-btn]');
+										if (!btn) { this.cardMenuOpen = false; return; }   // 按钮已不在(如已退出计算页)时直接收起
+										const r = btn.getBoundingClientRect();
+										pop.style.visibility = 'hidden';
+										pop.style.left = '0px';
+										pop.style.top = '0px';
+										const pw = pop.offsetWidth, ph = pop.offsetHeight;
+										const vw = window.innerWidth, vh = window.innerHeight;
+										let left = r.right - pw;   // 与原 right-0 一致: 弹层右缘对齐按钮右缘
+										left = Math.min(Math.max(8, left), Math.max(8, vw - pw - 8));
+										let top = r.bottom + 4;
+										if (top + ph > vh - 8) top = Math.max(8, r.top - ph - 4);   // 下方放不下时翻到按钮上方
+										pop.style.left = Math.round(left) + 'px';
+										pop.style.top = Math.round(top) + 'px';
+										pop.style.visibility = 'visible';
 								},
 
 								// 介绍(story)框尺寸自适应: 限制在价格卡片内部, 不超出卡片边界
@@ -1730,6 +1754,7 @@ function farmCalculator() {
 																if (this.guowangOpen) this.fitGuowangBox();
 																if (this.introOpen) this.fitIntroBox();
 																if (this.inputHintOpen) this.positionInputHint();   // 输入提示弹窗(fixed)跟随视口重定位
+								if (this.cardMenuOpen) this.positionCardMenu();   // 聚合菜单弹层(fixed)跟随视口重定位
 												});
 												// 切换作物后重算价格字号
 												this.$watch('currentCrop', () => this.$nextTick(() => this.fitPriceText()));
@@ -1737,6 +1762,8 @@ function farmCalculator() {
 												this.$watch('formattedPrice', () => this.fitPriceText());
 												// 圆圈问号按钮随输入非空隐藏时, 同步收起输入提示弹窗
 												this.$watch('inputHintVisible', (v) => { if (!v) this.inputHintOpen = false; });
+				// 聚合菜单弹层(fixed)打开时定位(任何打开路径统一走这里)
+				this.$watch('cardMenuOpen', (v) => { if (v) this.$nextTick(() => this.positionCardMenu()); });
 												// 果王面板打开后限制尺寸, 不超出价格卡片
 												this.$watch('guowangOpen', (nv) => {
 																if (nv) this.$nextTick(() => this.fitGuowangBox());
@@ -2411,14 +2438,35 @@ function farmCalculator() {
 								},
 
 
+								// 批量变更后的瞬态高亮: 对比变更前后快照, 所有被勾上/取消/联动改动的突变一并闪现
+								// (与 toggleTag 单点闪现共用 tag-flash 动画与 1900ms 清理定时器; 末尾重渲染未勾选区,
+								//  让注入的胶囊带上 tag-flash 类 —— 批量改 checkedTags 后胶囊不会自动获得该类)
+								flashChangedTags(before, after) {
+												const changed = [];
+												const seen = new Set();
+												for (const [tid, v] of after) if (before.get(tid) !== v && !seen.has(tid)) { seen.add(tid); changed.push(tid); }
+												for (const [tid, v] of before) if (after.get(tid) !== v && !seen.has(tid)) { seen.add(tid); changed.push(tid); }
+												if (changed.length === 0) return;
+												this.flashTagIds = changed;
+												clearTimeout(this._flashTimer);
+												this._flashTimer = setTimeout(() => {
+																this.flashTagIds = [];
+																// 列表胶囊的类是注入时写死的, 动画结束后手动摘掉, 保持 DOM 干净
+																document.querySelectorAll('#unselectedTagsContainer .tag-flash').forEach(el => el.classList.remove('tag-flash'));
+												}, 1900);
+												this.renderUnselectedTags();
+								},
+								
 								// 优选开关: 勾选时备份当前已选突变并执行优选; 取消时退回备份的手动选择
 								toggleQuickSelect(on) {
+												const stateBefore = new Map(this.checkedTags);   // 入口快照: 供批量变更后的瞬态高亮对比
 												if (on) {
 																// 开启前快照, 执行优选后再快照, 取差集作为回退依据
 																this.quickSelectBefore = new Map(this.checkedTags);
 																this.quickSelectOn = true;
 																this.quickSelectLevel2();
 																this.quickSelectAfter = new Map(this.checkedTags);
+												this.flashChangedTags(stateBefore, this.checkedTags);
 																return;
 												}
 												// 取消优选: 若"拉满"也开着, 先回退"拉满"的突变
@@ -2440,16 +2488,19 @@ function farmCalculator() {
 												this.renderUnselectedTags();
 												this.recordPriceChange();
 												this.saveLastTags();
+												this.flashChangedTags(stateBefore, this.checkedTags);
 								},
 
 								// "拉满"开关: 勾选时快照并执行拉满选择; 取消时只回退"拉满"自身影响的突变
 								// (与优选一致的差集回退机制, 用户手动改过的突变不回退)
 								toggleQuickSelectMax(on) {
+												const stateBefore = new Map(this.checkedTags);   // 入口快照: 供批量变更后的瞬态高亮对比
 												if (on) {
 																this.quickSelectMaxBefore = new Map(this.checkedTags);
 																this.quickSelectMax = true;
 																this.quickSelectLevel2();
 																this.quickSelectMaxAfter = new Map(this.checkedTags);
+												this.flashChangedTags(stateBefore, this.checkedTags);
 																return;
 												}
 												// 取消拉满: 只回退拉满自身影响的突变, 用户手动改过的不回退
@@ -2468,6 +2519,7 @@ function farmCalculator() {
 												this.renderUnselectedTags();
 												this.recordPriceChange();
 												this.saveLastTags();
+												this.flashChangedTags(stateBefore, this.checkedTags);
 								},
 
 								quickSelectLevel2() {
@@ -2673,6 +2725,7 @@ function farmCalculator() {
 								// 活动突变"近期"开关: 勾选时备份当前已选突变并选中 RECENT_ACTIVITY_TAG_IDS 集合;
 								// 取消时恢复进入"近期"前的手动选择 (与优选一致, 不自动清空)
 								toggleRecentActivity(on) {
+												const stateBefore = new Map(this.checkedTags);   // 入口快照: 供批量变更后的瞬态高亮对比
 												if (on) {
 																this.recentActivityBackup = new Map(this.checkedTags);
 																this.recentActivityOn = true;
@@ -2682,6 +2735,7 @@ function farmCalculator() {
 																this.renderUnselectedTags();
 																this.recordPriceChange();
 																this.saveLastTags();
+												this.flashChangedTags(stateBefore, this.checkedTags);
 																return;
 												}
 												// 取消"近期": 恢复进入"近期"前的手动选择
@@ -2695,6 +2749,7 @@ function farmCalculator() {
 												this.renderUnselectedTags();
 												this.recordPriceChange();
 												this.saveLastTags();
+												this.flashChangedTags(stateBefore, this.checkedTags);
 								},
 
 								loadHistory() {

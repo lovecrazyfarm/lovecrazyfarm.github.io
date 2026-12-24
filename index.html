@@ -311,83 +311,176 @@
 
 <!-- ==================== 【节日主题背景 · 圣诞】整块开始 ====================
 	· 作用范围: 只替换「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
-	  标题文字、备案文字/图标、流星与星星全部原样保留
+	  标题文字、备案文字/图标、流星全部原样保留
 	· 恢复默认星空背景: 把下方 XMAS_ON 改成 false (立即恢复); 确定不再需要后,
 	  把从「整块开始」到「整块结束」之间的全部内容删除即可 (页面其余部分不依赖本块)
 	· 换成别的节日: 复制本块, 改 <style> 的 id 与脚本里对应的 id, 替换配色与装饰图形 -->
 <style id="theme-xmas">
-	/* 1) 底色: 深松绿打底, 左右两团圣诞红光晕, 顶部一点金色暖光 (覆盖原靛蓝/紫渐变) */
+	/* 1) 底色: 青蓝→松绿的夜色, 左下/右下两团糖果粉红光, 顶部奶油金与薄荷光 (覆盖原靛蓝/紫渐变) */
 	#siteHeader,
 	#siteFooter {
 		background-image:
-			radial-gradient(ellipse 38% 130% at 0% 50%, rgba(185, 28, 28, 0.62), rgba(185, 28, 28, 0) 72%),
-			radial-gradient(ellipse 38% 130% at 100% 50%, rgba(185, 28, 28, 0.62), rgba(185, 28, 28, 0) 72%),
-			radial-gradient(ellipse 36% 170% at 50% 0%, rgba(251, 191, 36, 0.22), rgba(251, 191, 36, 0) 70%),
-			linear-gradient(180deg, #0b3d2a 0%, #11532f 55%, #0e462a 100%);
+			radial-gradient(ellipse 44% 150% at 0% 100%, rgba(244, 114, 128, 0.40), rgba(244, 114, 128, 0) 70%),
+			radial-gradient(ellipse 44% 150% at 100% 100%, rgba(244, 114, 128, 0.40), rgba(244, 114, 128, 0) 70%),
+			radial-gradient(ellipse 34% 170% at 50% -10%, rgba(253, 224, 71, 0.20), rgba(253, 224, 71, 0) 70%),
+			radial-gradient(ellipse 26% 170% at 22% 0%, rgba(153, 246, 228, 0.16), rgba(153, 246, 228, 0) 70%),
+			linear-gradient(165deg, #0f4c5c 0%, #0f5e57 45%, #14654b 100%);
 		border-color: rgba(255, 255, 255, 0.3);
 	}
 
-	/* 2) 飘雪: 三层大小不同的雪点匀速飘落 (伪元素, 位于流星/星星层之下、文字之下; 循环无缝) */
-	#siteHeader::before,
+	/* 2) 标题区主角: 左边笑脸圣诞树 + 右边小雪人。手机到电脑都显示, 尺寸随屏宽缩放 (手机上小而完整) */
+	#siteHeader::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 84'%3E %3Crect x='27' y='72' width='10' height='10' rx='3.5' fill='%23b07a4a'/%3E %3Cpath d='M32 40 Q38 40 44 50 L58 68 Q62 75 55 75 L9 75 Q2 75 6 68 L20 50 Q26 40 32 40 Z' fill='%232f9a66'/%3E %3Cpath d='M32 24 Q37 24 42 33 L53 51 Q57 58 50 58 L14 58 Q7 58 11 51 L22 33 Q27 24 32 24 Z' fill='%233bb075'/%3E %3Cpath d='M32 10 Q36 10 40 17 L49 33 Q53 40 46 40 L18 40 Q11 40 15 33 L24 17 Q28 10 32 10 Z' fill='%234cc484'/%3E %3Cpath d='M19 21 Q25 12 32 11.5 Q39 12 44.5 21' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E %3Cpath d='M14 35 Q22 25 32 24.5 Q42 25 50 35' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round'/%3E %3Cpath d='M9 51 Q19 41 32 40.5 Q45 41 55 51' fill='none' stroke='%23ffffff' stroke-width='3.8' stroke-linecap='round'/%3E %3Cpolygon points='32,0 38.28,4.56 35.88,11.94 28.12,11.94 25.72,4.56' fill='%23ffd45e'/%3E %3Cpolygon points='32,3 34.6,4.9 35.6,8 33.4,10.2 30.6,10.2 28.4,8 29.4,4.9' fill='%23ffe9a3'/%3E %3Ccircle cx='26' cy='31' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='38' cy='31' r='2.4' fill='%23ffd45e'/%3E %3Ccircle cx='18' cy='48' r='2.4' fill='%23ffd45e'/%3E%3Ccircle cx='32' cy='45' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='46' cy='48' r='2.4' fill='%23a7f3d0'/%3E %3Ccircle cx='12' cy='67' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='52' cy='67' r='2.4' fill='%23ffd45e'/%3E %3Ccircle cx='25' cy='63' r='1.7' fill='%232b2b2b'/%3E%3Ccircle cx='39' cy='63' r='1.7' fill='%232b2b2b'/%3E %3Cpath d='M28.5 67.5 Q32 70.5 35.5 67.5' fill='none' stroke='%232b2b2b' stroke-width='1.5' stroke-linecap='round'/%3E %3Cellipse cx='20.5' cy='66.5' rx='3' ry='1.8' fill='%23ff9fb2' opacity='0.85'/%3E%3Cellipse cx='43.5' cy='66.5' rx='3' ry='1.8' fill='%23ff9fb2' opacity='0.85'/%3E %3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 66'%3E %3Cellipse cx='28' cy='63.5' rx='15' ry='2.4' fill='rgba(0,0,0,0.18)'/%3E %3Cpath d='M13.5 45 L4 38 M8.5 41.5 L4.5 43 M42.5 45 L52 38 M47.5 41.5 L51.5 43' fill='none' stroke='%23a9764a' stroke-width='2' stroke-linecap='round'/%3E %3Ccircle cx='28' cy='47' r='15.5' fill='%23ffffff'/%3E %3Ccircle cx='28' cy='24' r='12.5' fill='%23ffffff'/%3E %3Cpath d='M34 36 L38.5 36 L37.5 47.5 L33 46.5 Z' fill='%23ff6b7a'/%3E %3Crect x='17' y='33.5' width='22' height='5.5' rx='2.75' fill='%23ff6b7a'/%3E %3Cpath d='M34.6 38.5 L38 39.2 M34.2 42 L37.7 42.7' stroke='%23ffd1d6' stroke-width='1.4' stroke-linecap='round'/%3E %3Cpath d='M17.5 15 Q22 2 34 3 Q42 4 45 11 Q46 14 43 15 Q36 11 31 13 Q23 16 17.5 15 Z' fill='%23ff5d6c'/%3E %3Crect x='15' y='12.5' width='29' height='6' rx='3' fill='%23ffffff'/%3E %3Ccircle cx='44.5' cy='8.5' r='3.6' fill='%23ffffff'/%3E %3Ccircle cx='23.5' cy='23.5' r='1.5' fill='%232b2b2b'/%3E%3Ccircle cx='32.5' cy='23.5' r='1.5' fill='%232b2b2b'/%3E %3Cpath d='M25.8 25.5 L30.2 25.5 L28 29.5 Z' fill='%23fb923c'/%3E %3Cpath d='M24 31 Q28 33.6 32 31' fill='none' stroke='%232b2b2b' stroke-width='1.3' stroke-linecap='round'/%3E %3Cellipse cx='19.5' cy='27.5' rx='2.6' ry='1.6' fill='%23ff9fb2' opacity='0.85'/%3E%3Cellipse cx='36.5' cy='27.5' rx='2.6' ry='1.6' fill='%23ff9fb2' opacity='0.85'/%3E %3Ccircle cx='28' cy='45' r='1.4' fill='%232b2b2b'/%3E%3Ccircle cx='28' cy='51' r='1.4' fill='%232b2b2b'/%3E %3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: left clamp(3px, 1vw, 18px) bottom 1px, right clamp(3px, 1vw, 18px) bottom 2px;
+		background-size: auto clamp(30px, 8.6vw, 60px), auto clamp(28px, 8vw, 57px);
+		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+	}
+
+	/* 4) 雪堆边: 标题区下沿一层白雪堆。三种大小的雪团用不同间距错落叠加, 避免规则重复感 */
+	#siteHeader::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -1px;
+		height: 12px;
+		pointer-events: none;
+		background-image:
+			radial-gradient(circle at 13px 13px, #ffffff 9.5px, rgba(255, 255, 255, 0) 10px),
+			radial-gradient(circle at 9px 14px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px),
+			radial-gradient(circle at 4px 15px, #ffffff 7px, rgba(255, 255, 255, 0) 7.5px);
+		background-size: 29px 12px, 19px 12px, 13px 12px;
+		background-position: 0 0, 7px 0, 3px 0;
+		background-repeat: repeat-x;
+		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));
+	}
+
+	/* 5) 彩灯串: 底部备案区上沿一条条下垂弧线的灯线, 每个弧底挂一盏小灯 (红/金/薄荷/蓝轮换) */
 	#siteFooter::before {
 		content: '';
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
 		background-image:
-			radial-gradient(circle, #ffffff 1.3px, rgba(255, 255, 255, 0) 2px),
-			radial-gradient(circle, rgba(255, 255, 255, 0.85) 1.7px, rgba(255, 255, 255, 0) 2.5px),
-			radial-gradient(circle, rgba(255, 255, 255, 0.45) 1px, rgba(255, 255, 255, 0) 1.6px);
-		background-size: 53px 53px, 97px 97px, 41px 41px;
-		background-position: 0 0, 21px 37px, 13px 9px;
-		animation: xmasSnowfall 12s linear infinite;
-	}
-	@keyframes xmasSnowfall {
-		to { background-position: 53px 212px, -76px 231px, 95px 173px; }
+			radial-gradient(circle, #ffffff 0 1.2px, #ff6b7a 1.2px 2.7px, rgba(255, 107, 122, 0.42) 2.7px 4.4px, rgba(255, 107, 122, 0) 6px),
+			radial-gradient(circle, #ffffff 0 1.2px, #ffd45e 1.2px 2.7px, rgba(255, 212, 94, 0.42) 2.7px 4.4px, rgba(255, 212, 94, 0) 6px),
+			radial-gradient(circle, #ffffff 0 1.2px, #7fe3c0 1.2px 2.7px, rgba(127, 227, 192, 0.42) 2.7px 4.4px, rgba(127, 227, 192, 0) 6px),
+			radial-gradient(circle, #ffffff 0 1.2px, #9ec5ff 1.2px 2.7px, rgba(158, 197, 255, 0.42) 2.7px 4.4px, rgba(158, 197, 255, 0) 6px),
+			radial-gradient(ellipse 13px 7px at 50% 0, rgba(255, 236, 170, 0) 6.2px, rgba(255, 236, 170, 0.85) 6.2px 7.6px, rgba(255, 236, 170, 0) 7.8px);
+		background-size: 104px 18px, 104px 18px, 104px 18px, 104px 18px, 26px 9px;
+		background-position: 13px 0, 39px 0, 65px 0, 91px 0, 0 0;
+		background-repeat: repeat-x;
 	}
 
-	/* 3) 彩灯串: 底部备案区上沿一排红/金/绿小灯, 挂在一条金色灯线上 (静态柔光) */
-	#siteFooter::after {
-		content: '';
+	/* 6) 飘雪: 雪花由下方脚本逐片随机生成 (大小/速度/透明度/起点/摇摆/漂移各不相同), 这里只定义运动方式。
+	   外层负责下落 (含少量整体横向漂移), 内层负责左右摇摆; xc 为少量缓慢旋转的大雪花晶片 */
+	.xf {
 		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		background-image:
-			radial-gradient(circle, #ffe4e6 0 1.4px, rgba(239, 68, 68, 0.95) 1.4px 2.3px, rgba(239, 68, 68, 0.35) 2.3px 4px, rgba(239, 68, 68, 0) 6.5px),
-			radial-gradient(circle, #fef9c3 0 1.4px, rgba(245, 158, 11, 0.95) 1.4px 2.3px, rgba(245, 158, 11, 0.35) 2.3px 4px, rgba(245, 158, 11, 0) 6.5px),
-			radial-gradient(circle, #dcfce7 0 1.4px, rgba(34, 197, 94, 0.95) 1.4px 2.3px, rgba(34, 197, 94, 0.35) 2.3px 4px, rgba(34, 197, 94, 0) 6.5px),
-			linear-gradient(rgba(253, 224, 71, 0.45), rgba(253, 224, 71, 0.45));
-		background-size: 72px 16px, 72px 16px, 72px 16px, 100% 1px;
-		background-position: 12px 3px, 36px 3px, 60px 3px, 0 6px;
-		background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+		top: -16px;
+		left: var(--x);
+		width: var(--s);
+		height: var(--s);
+		opacity: 0;
+		animation: xmasFall var(--d) linear var(--dl) infinite;
+	}
+	.xf > i {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		background: radial-gradient(circle, #ffffff 52%, rgba(255, 255, 255, 0) 74%);
+		animation: xmasSway var(--sw) ease-in-out var(--sdl) infinite alternate;
+	}
+	.xf.xc > i {
+		border-radius: 0;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E %3Cg stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'%3E %3Cpath d='M12 2v20M3.4 7l17.2 10M3.4 17L20.6 7'/%3E %3Cpath d='M9.2 4.2 12 7l2.8-2.8M9.2 19.8 12 17l2.8 2.8M3.3 11.2l3.8-1 1-3.8M17 17.6l-1-3.8 3.8-1M3.3 12.8l3.8 1 1 3.8M17 6.4l-1 3.8 3.8 1'/%3E %3C/g%3E%3C/svg%3E") center / contain no-repeat;
+		animation: xmasSpin var(--sw) linear var(--sdl) infinite;
+	}
+	@keyframes xmasFall {
+		0% { transform: translate3d(0, 0, 0); opacity: 0; }
+		7% { opacity: var(--o); }
+		93% { opacity: var(--o); }
+		100% { transform: translate3d(var(--g), var(--h), 0); opacity: 0; }
+	}
+	@keyframes xmasSway {
+		from { transform: translateX(calc(-1 * var(--dx))); }
+		to { transform: translateX(var(--dx)); }
+	}
+	@keyframes xmasSpin {
+		to { transform: rotate(360deg); }
 	}
 
-	/* 4) 角落装饰: 仅宽屏显示 (手机端标题几乎占满整行, 不放装饰以免拥挤) —— 标题区左圣诞树/右礼物盒 */
-	@media (min-width: 760px) {
-		#siteHeader::after {
-			content: '';
-			position: absolute;
-			inset: 0;
-			pointer-events: none;
-			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 64'%3E %3Crect x='21' y='56' width='6' height='8' rx='1.5' fill='%237a4a1f'/%3E %3Cpolygon points='24,12 37,31 11,31' fill='%23198754'/%3E %3Cpolygon points='24,23 41,44 7,44' fill='%23166534'/%3E %3Cpolygon points='24,35 46,59 2,59' fill='%2314532d'/%3E %3Cpolygon points='24,0 25.65,4.23 30.18,4.49 26.66,7.37 27.82,11.76 24,9.3 20.18,11.76 21.34,7.37 17.82,4.49 22.35,4.23' fill='%23fbbf24'/%3E %3Ccircle cx='17' cy='28' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='31' cy='28' r='1.7' fill='%23fbbf24'/%3E %3Ccircle cx='12.5' cy='41' r='1.7' fill='%23fbbf24'/%3E%3Ccircle cx='24' cy='39' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='35.5' cy='41' r='1.7' fill='%23ef4444'/%3E %3Ccircle cx='8' cy='56' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='22' cy='54.5' r='1.7' fill='%23fbbf24'/%3E%3Ccircle cx='40' cy='56' r='1.7' fill='%23ef4444'/%3E %3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 44'%3E %3Crect x='0' y='18' width='24' height='22' rx='2' fill='%2315803d'/%3E %3Crect x='10.5' y='18' width='3' height='22' fill='%23ef4444'/%3E %3Crect x='0' y='26.5' width='24' height='3' fill='%23ef4444'/%3E %3Cellipse cx='9' cy='15.6' rx='4' ry='2.6' fill='%23ef4444'/%3E %3Cellipse cx='15' cy='15.6' rx='4' ry='2.6' fill='%23ef4444'/%3E %3Ccircle cx='12' cy='16' r='1.6' fill='%23fbbf24'/%3E %3Crect x='22' y='13' width='36' height='29' rx='2.5' fill='%23b91c1c'/%3E %3Crect x='37.5' y='13' width='5' height='29' fill='%23fbbf24'/%3E %3Crect x='20' y='9' width='40' height='9' rx='2' fill='%23dc2626'/%3E %3Crect x='37.5' y='9' width='5' height='9' fill='%23fbbf24'/%3E %3Cellipse cx='32.5' cy='6' rx='5.5' ry='3.4' fill='%23fbbf24'/%3E %3Cellipse cx='47.5' cy='6' rx='5.5' ry='3.4' fill='%23fbbf24'/%3E %3Ccircle cx='40' cy='7' r='2.4' fill='%23f59e0b'/%3E %3C/svg%3E");
-			background-repeat: no-repeat;
-			background-position: left 18px bottom 3px, right 18px bottom 5px;
-			background-size: auto 54px, auto 38px;
-			filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
-		}
-	}
-
-	/* 尊重系统「减弱动态效果」偏好: 飘雪静止 */
-	@media (prefers-reduced-motion: reduce) {
-		#siteHeader::before,
-		#siteFooter::before { animation: none; }
-	}
+	/* 尊重系统「减弱动态效果」偏好: 脚本不再生成飘雪与闪烁星星 */
 </style>
 <script>
 	(function () {
 		var XMAS_ON = true;                                  // ← 圣诞背景开关: 改成 false 立即恢复默认星空背景
 		var el = document.getElementById('theme-xmas');     // ← 与上方 <style id="theme-xmas"> 对应
 		if (el) el.disabled = !XMAS_ON;
+		if (!XMAS_ON) return;
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+		var rnd = function (a, b) { return a + Math.random() * (b - a); };
+		var set = function (node, name, value) { node.style.setProperty(name, value); };
+
+		// 在标题区/备案区现有的流星装饰层里生成飘雪与闪烁星星 (全部带 data-xmas 标记, 重建时先清掉)
+		var build = function (host, snowStep, starCount) {
+			if (!host) return;
+			var layer = host.firstElementChild;
+			if (!layer) return;
+			var old = layer.querySelectorAll('[data-xmas]');
+			for (var k = old.length - 1; k >= 0; k--) { if (old[k].parentNode) old[k].parentNode.removeChild(old[k]); }
+			var width = host.clientWidth || 300;
+			var height = (host.offsetHeight || 50) + 18;
+			var count = Math.max(10, Math.round(width / snowStep));
+			for (var i = 0; i < count; i++) {
+				var crystal = Math.random() < 0.14;
+				var size = crystal ? rnd(7, 12) : rnd(1.6, 4.6);
+				var dur = crystal ? rnd(13, 22) : rnd(5.5, 13);
+				var flake = document.createElement('span');
+				flake.className = crystal ? 'xf xc' : 'xf';
+				flake.setAttribute('data-xmas', '');
+				set(flake, '--x', rnd(-2, 100).toFixed(1) + '%');
+				set(flake, '--s', size.toFixed(1) + 'px');
+				set(flake, '--d', dur.toFixed(1) + 's');
+				set(flake, '--dl', (-rnd(0, dur)).toFixed(1) + 's');       // 负延迟: 一打开就有雪花在半空
+				set(flake, '--o', (crystal ? rnd(0.45, 0.8) : rnd(0.35, 0.95)).toFixed(2));
+				set(flake, '--g', rnd(-22, 22).toFixed(0) + 'px');
+				set(flake, '--h', height + 'px');
+				var dot = document.createElement('i');
+				set(dot, '--dx', rnd(2, 11).toFixed(1) + 'px');
+				set(dot, '--sw', rnd(1.6, 3.6).toFixed(1) + 's');
+				set(dot, '--sdl', (-rnd(0, 4)).toFixed(1) + 's');
+				flake.appendChild(dot);
+				layer.appendChild(flake);
+			}
+			for (var j = 0; j < starCount; j++) {
+				var star = document.createElement('div');
+				star.className = 'star';
+				star.setAttribute('data-xmas', '');
+				var ss = rnd(1, 2.4).toFixed(1) + 'px';
+				star.style.cssText = 'width:' + ss + ';height:' + ss + ';top:' + rnd(6, 88).toFixed(0) + '%;left:' + rnd(1, 99).toFixed(0) + '%;animation-delay:' + (-rnd(0, 2)).toFixed(2) + 's;';
+				layer.appendChild(star);
+			}
+		};
+		var start = function () {
+			build(document.getElementById('siteHeader'), 16, 10);
+			build(document.getElementById('siteFooter'), 22, 5);
+		};
+		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+		else start();
+
+		// 窗口宽度变化 (如手机横竖屏切换) 时按新尺寸重建
+		var timer;
+		window.addEventListener('resize', function () {
+			clearTimeout(timer);
+			timer = setTimeout(start, 250);
+		});
 	})();
 </script>
 <!-- ==================== 【节日主题背景 · 圣诞】整块结束 ==================== -->

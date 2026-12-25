@@ -763,17 +763,17 @@
 																</div>
 												</div>
 
-												<!-- 星标作物栏 -->
+												<!-- 收藏作物栏 -->
 												<div x-cloak x-show="selectedCropId === null && listUiVisible && starredCrops.length > 0" x-transition.opacity.duration.150ms class="mb-1.5">
 																<button type="button" @click="toggleStarredOpen()"
 																								class="text-xs font-semibold uppercase tracking-wider text-indigo-500 flex items-center gap-1.5 hover:text-indigo-600 transition-colors">
 																				<span>收藏作物</span>
 																				<span class="text-[0.6rem]" x-text="starredOpen ? '▲' : '▼'"></span>
 																</button>
-																<div x-cloak x-show="starredOpen" x-ref="starredGrid" class="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+																<div x-cloak x-show="starredOpen" x-ref="starredGrid" class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
 																				<template x-for="crop in starredCrops" :key="'star_' + crop.id">
 																								<button @click="selectCrop(crop)"
-																																class="flex flex-col items-center w-full p-1 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white">
+																																class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white">
 																												<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
 																																<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
 																																				:alt="crop.name"
@@ -866,12 +866,12 @@
 																												</div>
 																								</div>
 																</div>
-
-																				<div class="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1.5">
+																        <!-- gap-* 是作物列表items的间距 -->
+																				<div class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
 																								<template x-for="(crop, ci) in filteredCrops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
 																												<button data-crop-card @click="selectCrop(crop)"
 																																				:class="cropRevealAnim ? 'crop-card-anim' : ''"   // 返回列表时也重播(错峰起点见 revealDelayOrigin)
-																																				class="flex flex-col items-center w-full p-1 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(Math.max(ci - revealDelayOrigin, 0), 28) * 0.035 + 's'">
+																																				class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(Math.max(ci - revealDelayOrigin, 0), 28) * 0.035 + 's'">
 																																<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
 																																				<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
 																																								:alt="crop.name"

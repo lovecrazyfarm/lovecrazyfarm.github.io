@@ -1354,7 +1354,7 @@ function farmCalculator() {
 								suanguoOpen: false,          // "算过"下拉面板(计算历史)展开状态
 								cardMenuOpen: false,          // 卡片右上角聚合菜单(果王参赛/收藏/分享计算)展开状态
 								priceDeltaText: '',        // 价格增减飘字内容(如 '+1.25万'); 空串=不显示
-								priceDeltaDir: 1,          // 价格飘字方向: 1=上涨(红) -1=下跌(绿)
+								priceDeltaDir: 1,          // 价格飘字方向: 1=上涨(绿) -1=下跌(红)
 								catGliderStyle: '',        // 版本按钮选中高亮滑块的内联样式(位置/宽度)
 								siteThemeId: (window.SiteThemes && SiteThemes.current) || '经典',   // 当前主题 id (侧滑菜单的主题项据此显示可切换到的主题)
 								catGliderReady: false,     // 滑块已完成首次定位: 之后的位移才播放过渡(避免载入时从左侧飞入)
@@ -2165,6 +2165,7 @@ function farmCalculator() {
 								// 从计算页返回列表的过渡编排: 冻结页面高度 → 列表暂隐 → 抽屉滑出后重播卡片入场动画(与首次进入同款;
 								// 错峰起点=离开时首个可见卡片), 恢复进入计算页前的页面滚动与列表内层滚动
 								returnToSavedList() {
+								  this.priceDeltaText = '';
 									this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置(不再随内容塌缩上移半屏)
 									this.listUiVisible = false;
 									clearTimeout(this._returnTimer);

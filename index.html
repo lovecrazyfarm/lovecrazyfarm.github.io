@@ -322,7 +322,7 @@
 									opacity: 0;
 								}
 								.price-delta-down { color: #e11d48; background: rgba(225, 29, 72, 0.12); animation: priceDeltaFloat 1.15s ease-out forwards; }
-								.price-delta-up { color: #0f8a67; background: rgba(15, 138, 103, 0.14); animation: priceDeltaFloat 1.15s ease-out forwards; }
+								.price-delta-up { color: #0a6b52; background: rgba(10, 107, 82, 0.14); animation: priceDeltaFloat 1.15s ease-out forwards; }   /* 涨(绿): 与主题 600 同色, 白底对比度≈6.5 */
 								@keyframes priceDeltaFloat {
 									0% { opacity: 0; transform: translateY(6px) scale(0.8); }
 									16% { opacity: 1; transform: translateY(0) scale(1.06); }
@@ -393,7 +393,7 @@
 	};
 </script>
 
-<!-- ==================== 【节日主题背景 · 圣诞】整块开始 ====================
+<!-- ==================== 【节日主题背景 · 圣蛋】整块开始 ====================
 	· 作用范围: ①「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
 	            ②全站主题色 (价格、圆圈问号、各子标题、按钮、输入框等靛蓝系配色 → 圣诞松绿系)。
 	            标题文字、备案文字/图标、流星全部原样保留
@@ -415,6 +415,9 @@
 			linear-gradient(165deg, #0f4c5c 0%, #0f5e57 45%, #14654b 100%);
 		border-color: rgba(255, 255, 255, 0.3);
 	}
+	/* 标题区与白色功能区连接处的横线 (border-b border-white/20) → 撑满为底色本身, 不显示;
+	   经典主题的星夜底与这行白边协调所以保留原样, 本主题里它是一条突兀的亮线 */
+	#siteHeader { border-bottom-color: transparent; }
 
 	/* 2) 标题区主角: 左边笑脸圣诞树 + 右边小雪人。手机到电脑都显示, 尺寸随屏宽缩放 (手机上小而完整) */
 	#siteHeader::before {
@@ -445,27 +448,29 @@
 		background-size: 29px 12px, 19px 12px, 13px 12px;
 		background-position: 0 0, 7px 0, 3px 0;
 		background-repeat: repeat-x;
-		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));
+		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));   /* 雪堆投影: 用背景青蓝灰, 保持不变 */
 	}
 
 	/* 6) 主题色 (松绿系): 页面上所有 indigo、blue 系工具类 (含 hover、focus 变体) 由脚本改写 Tailwind 调色板换色;
 	   这里覆盖主样式、内联 SVG 里写死的靛蓝色值 */
-	:root { --xa-50: #effaf4; --xa-100: #d7f3e6; --xa-200: #b2e7d1; --xa-600: #0f8666; --xa-700: #0d6b55; }
-	.weight-input::placeholder { color: #6fcfb0; }
+	/* ◆ 主题色配置: 绝大多数文字颜色走脚本里的 PALETTE(见下方脚本注释速查);
+	   这几个变量只管样式表里写死的地方 —— 600=图标/描边/勾选框等点缀, 700=卡片数值/文字阴影 */
+	:root { --xa-50: #effaf4; --xa-100: #d7f3e6; --xa-200: #b2e7d1; --xa-600: #0a6b52; --xa-700: #08503d; }
+	.weight-input::placeholder { color: #7cc9a9; }   /* 占位提示字: 比正文浅两档, 太浅时加深(往 #7cc9a9 方向) */
 	.horizontal-input-group label { color: var(--xa-600); }
 	.star-filled { color: var(--xa-700); }
 	.combat-card { border-color: var(--xa-200); }
-	.combat-card-head { background-image: linear-gradient(135deg, var(--xa-600), #17a58c); }
+	.combat-card-head { background-image: linear-gradient(135deg, var(--xa-600), #12806a); }
 	.combat-card-body { color: var(--xa-700); }
 	.combat-detail-pop { border-color: var(--xa-200); }
 	.price-card-3d {
 		border-color: var(--xa-200);
-		box-shadow: 0 3px 0 0 var(--xa-200), 0 2px 6px rgba(15, 134, 102, 0.08), 0 8px 18px rgba(15, 134, 102, 0.16);
+		box-shadow: 0 3px 0 0 var(--xa-200), 0 2px 6px rgba(10, 107, 82, 0.08), 0 8px 18px rgba(10, 107, 82, 0.16);
 	}
 	.attack-gauge-dot { background: var(--xa-600); }
 	.attack-gauge-track.gauge-idle { background: repeating-linear-gradient(-45deg, var(--xa-200) 0 5px, var(--xa-50) 5px 10px); }
-	.btn-outline { border-color: rgba(15, 134, 102, 0.35) !important; }
-	.btn-outline:hover { border-color: rgba(15, 134, 102, 0.65) !important; }
+	.btn-outline { border-color: rgba(10, 107, 82, 0.35) !important; }
+	.btn-outline:hover { border-color: rgba(10, 107, 82, 0.65) !important; }
 	.btn-outline.border-indigo-100 { border-color: var(--xa-100) !important; }
 	/* 圆圈问号: 内联 SVG 的描边与问号点 */
 	.input-hint-q circle[stroke], .input-hint-q path[stroke] { stroke: var(--xa-600); }
@@ -474,14 +479,14 @@
 	input[type="checkbox"] { accent-color: var(--xa-600); }
 	/* 列表滚动条 (原为淡蓝) → 淡绿 */
 	.scroll-content::-webkit-scrollbar-track { background: #e3f4ec; }
-	.scroll-content::-webkit-scrollbar-thumb { background: #86c7ab; }
-	/* 攻击卡标题文字的靛蓝阴影 → 深绿阴影 */
-	.combat-head-scale { text-shadow: 0 1px 2px rgba(19, 74, 64, 0.35); }
+	.scroll-content::-webkit-scrollbar-thumb { background: #7ab89e; }
+	/* 攻击卡标题文字的靛蓝阴影 → 深绿阴影 (透明白字在深绿渐变上, 阴影加深到 0.45 增强立体感) */
+	.combat-head-scale { text-shadow: 0 1px 2px rgba(8, 80, 61, 0.45); }
 	/* 突变闪现高亮的靛蓝光晕 → 松绿光晕 (同名关键帧, 后定义者生效; 关闭主题后自动用回原定义) */
 	@keyframes tagFlash {
-		0% { box-shadow: 0 0 0 2px rgba(15, 134, 102, 0.95), 0 0 14px 2px rgba(15, 134, 102, 0.70), 0 2px 6px rgba(0, 0, 0, 0.20); }
-		60% { box-shadow: 0 0 0 2px rgba(15, 134, 102, 0.80), 0 0 10px 1px rgba(15, 134, 102, 0.45), 0 2px 5px rgba(0, 0, 0, 0.15); }
-		100% { box-shadow: 0 0 0 0 rgba(15, 134, 102, 0), 0 0 0 0 rgba(15, 134, 102, 0), 0 0 0 rgba(0, 0, 0, 0); }
+		0% { box-shadow: 0 0 0 2px rgba(10, 107, 82, 0.95), 0 0 14px 2px rgba(10, 107, 82, 0.70), 0 2px 6px rgba(0, 0, 0, 0.20); }
+		60% { box-shadow: 0 0 0 2px rgba(10, 107, 82, 0.80), 0 0 10px 1px rgba(10, 107, 82, 0.45), 0 2px 5px rgba(0, 0, 0, 0.15); }
+		100% { box-shadow: 0 0 0 0 rgba(10, 107, 82, 0), 0 0 0 0 rgba(10, 107, 82, 0), 0 0 0 rgba(0, 0, 0, 0); }
 	}
 	/* 价格: 配合金色果实币图标, 改用暖金色 */
 	#priceText { color: #b45309; }
@@ -532,7 +537,20 @@
 		if (!window.SiteThemes) return;                         // 页面的主题管理器不存在时不启用
 
 		// ---- 主题色: 把 Tailwind 的 indigo / blue 调色板改写为圣诞松绿系; 停用主题时还原 ----
-		var PALETTE = { 50: '#effaf4', 100: '#d7f3e6', 200: '#b2e7d1', 300: '#84d8ba', 400: '#4fc39d', 500: '#1fa97f', 600: '#0f8666', 700: '#0d6b55', 800: '#11574a', 900: '#134a40' };
+		// ◆ 调色板速查 (数字越大越深)。全站文字主要用 500(浅) 600(中) 700(深) 三档, 背景用 50-200, 高亮底用 500/600:
+		//   50  极浅底  #effaf4   (浅色面板/输入框底)
+		//   100 浅底    #d7f3e6   (悬停底/描边浅)
+		//   200 描边浅  #b2e7d1   (卡片描边/数轴线)
+		//   300 描边中  #84d8ba   (输入框边/勾选框边)
+		//   400 点缀亮  #4fc39d   (较少使用)
+		//   500 文字浅/按钮亮  #0e7d5f  (子标题/图标/提示字, 白底对比度≈5.0)
+		//   600 文字中/按钮底  #0a6b52  (主文字/按钮底, 白底对比度≈6.4, 上放白字≈6.5)
+		//   700 文字深  #08503d  (加粗正文/卡片数值, 白底对比度≈9.3)
+		//   800 深底    #11574a
+		//   900 最深    #134a40
+		// 调节方法: 文字觉得刺眼→把 500/600/700 的十六进制值再往深调(数值更大);
+		//           觉得灰暗→往浅调。各档之间保持明显的深浅差即可, 不必拘泥于现在的梯度。
+		var PALETTE = { 50: '#effaf4', 100: '#d7f3e6', 200: '#b2e7d1', 300: '#84d8ba', 400: '#4fc39d', 500: '#0e7d5f', 600: '#0a6b52', 700: '#08503d', 800: '#11574a', 900: '#134a40' };
 		var paletteTimer = null, paletteApplied = false, ownColors = null;
 		var setColors = function (colors) {
 			var cfg = window.tailwind.config || {};
@@ -2099,7 +2117,7 @@ function farmCalculator() {
 												this.$watch('priceValue', (now, prev) => this.onPriceChange(now, prev));
 												// 版本切换 → 高亮滑块滑到新按钮; 版本栏重新显示时(从计算页返回)重新定位
 												this.$watch('selectedCategory', () => this.$nextTick(() => this.updateCatGlider()));
-												this.$watch('listUiVisible', () => this.$nextTick(() => this.updateCatGlider()));
+												this.$watch('listUiVisible', () => this.$nextTick(() => this.updateCatGlider(true)));
 												this.$nextTick(() => this.updateCatGlider());
 												// 圆圈问号按钮随输入非空隐藏时, 同步收起输入提示弹窗
 												this.$watch('inputHintVisible', (v) => { if (!v) this.inputHintOpen = false; });
@@ -3490,14 +3508,19 @@ function farmCalculator() {
 								},
 
 								// ========== 版本按钮选中高亮滑块 ==========
-								updateCatGlider() {
+								updateCatGlider(instant) {
 									const box = this.$refs.catTabs;
 									const btn = box ? box.querySelector('[data-cat-tab="' + this.selectedCategory + '"]') : null;
 									if (!btn || !btn.offsetWidth) { this.catGliderStyle = 'opacity:0'; return; }   // 版本栏隐藏时(计算页)或尚未排版时不定位
 									// 宽高都取按钮自身尺寸 (版本按钮换行排列时, 滑块只覆盖选中的那一个按钮)
 									this.catGliderStyle = 'width:' + btn.offsetWidth + 'px;height:' + btn.offsetHeight + 'px;transform:translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px) scale(1.05);opacity:1';
-									if (!this.catGliderReady) {
-										requestAnimationFrame(() => { this.catGliderReady = true; });   // 首次定位后再启用过渡
+									if (instant) {
+												// 瞬时定位: 版本栏刚重新显示(如从计算页返回)时, 高亮直接出现在当前版本按钮上,
+												// 不从离开前的旧位置滑过来; 先摘过渡类 → 定位 → 下一帧挂回
+												this.catGliderReady = false;
+												requestAnimationFrame(() => { this.catGliderReady = true; });
+									} else if (!this.catGliderReady) {
+												requestAnimationFrame(() => { this.catGliderReady = true; });   // 首次定位后再启用过渡
 									}
 								},
 

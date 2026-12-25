@@ -92,24 +92,6 @@
 												pointer-events: none;
 								}
 
-								@keyframes meteor {
-												0% { transform: translateX(0) translateY(0) rotate(135deg); opacity: 1; }
-												40% { transform: translateX(100px) translateY(100px) rotate(135deg); opacity: 1; }
-												100% { transform: translateX(300px) translateY(300px) rotate(135deg); opacity: 0; }
-								}
-								.meteor {
-												position: absolute;
-												width: 2px;
-												height: 50px;
-												background: linear-gradient(135deg, rgba(255,240,180,0.9), rgba(255,200,100,0.6), rgba(255,255,255,0));
-												transform: rotate(135deg);
-												animation: meteor 5s linear infinite;
-												opacity: 0;
-												filter: blur(0.5px);
-												pointer-events: none;
-												z-index: 5;
-								}
-
 								.text-shadow-black {
 												text-shadow: -0.5px -0.5px 0 #000000, 0.5px -0.5px 0 #000000, -0.5px 0.5px 0 #000000, 0.5px 0.5px 0 #000000;
 								}
@@ -307,14 +289,120 @@
 								.no-scrollbar::-webkit-scrollbar {
 												display: none;             /* Chrome / Edge / Safari */
 								}
+								/* ========== 价格变动动效 ========== */
+								/* 价格数字: 上涨向上顶一下、下跌向下沉一下(各带一次轻微放大)后回位; 只做位移缩放, 不改变布局 */
+								[data-bump="up"] { animation: priceBumpUp 0.42s cubic-bezier(0.22, 0.61, 0.36, 1); }
+								[data-bump="down"] { animation: priceBumpDown 0.42s cubic-bezier(0.22, 0.61, 0.36, 1); }
+								@keyframes priceBumpUp {
+									0% { transform: translateY(0) scale(1); }
+									30% { transform: translateY(-5px) scale(1.08); }
+									62% { transform: translateY(2px) scale(0.98); }
+									100% { transform: translateY(0) scale(1); }
+								}
+								@keyframes priceBumpDown {
+									0% { transform: translateY(0) scale(1); }
+									30% { transform: translateY(5px) scale(1.08); }
+									62% { transform: translateY(-2px) scale(0.98); }
+									100% { transform: translateY(0) scale(1); }
+								}
+								/* 增减飘字: 贴在价格右上方, 向上飘起后淡出 (上涨红色▲ / 下跌绿色▼); 不拦截点击, 不占布局 */
+								.price-delta {
+									position: absolute;
+									right: 0;
+									bottom: 100%;
+									margin-bottom: -4px;
+									padding: 0 6px;
+									border-radius: 999px;
+									font-size: 0.75rem;
+									font-weight: 800;
+									line-height: 1.35;
+									white-space: nowrap;
+									pointer-events: none;
+									z-index: 20;
+									opacity: 0;
+								}
+								.price-delta-down { color: #e11d48; background: rgba(225, 29, 72, 0.12); animation: priceDeltaFloat 1.15s ease-out forwards; }
+								.price-delta-up { color: #0f8a67; background: rgba(15, 138, 103, 0.14); animation: priceDeltaFloat 1.15s ease-out forwards; }
+								@keyframes priceDeltaFloat {
+									0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+									16% { opacity: 1; transform: translateY(0) scale(1.06); }
+									30% { transform: translateY(-2px) scale(1); }
+									72% { opacity: 1; transform: translateY(-14px) scale(1); }
+									100% { opacity: 0; transform: translateY(-24px) scale(0.92); }
+								}
+
+								/* ========== 版本按钮选中高亮滑块 ========== */
+								/* 按钮自身不设 z-index / transform, 这样按钮白底、滑块、文字三者落在同一层叠上下文里按层级叠放:
+								   白底(按钮) < 滑块(z:1) < 文字(z:2), 滑块从按钮下方滑过时文字始终可见 */
+								.cat-tab { position: relative; }
+								.cat-tab:active { transform: none; }
+								.cat-tab-label {
+									position: relative;
+									z-index: 2;
+									display: inline-block;
+									transition: transform 0.15s ease, color 0.15s ease;
+								}
+								.cat-tab:hover .cat-tab-label { transform: scale(1.05); }
+								.cat-tab-on { color: #fff; }
+								.cat-tab-on .cat-tab-label { transition-delay: 0.12s; }   /* 文字等滑块快到位时再变白, 避免白字落在白底上 */
+								.cat-glider { opacity: 0; z-index: 1; pointer-events: none; }
+								.cat-glider-ready { transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), width 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease; }
+
 				</style>
+<script>
+	// ==================== 主题管理 ====================
+	// 每个主题用一个 id 标识 (侧滑菜单里显示为 "<id>主题"), 并登记自己的 enter(启用) / leave(停用) 处理;
+	// "经典主题"为内置的默认主题, 不需要任何处理。访客切换主题的选择保存在本地, 下次打开沿用。
+	var SiteThemes = {
+		storageKey: 'farmSiteTheme',
+		current: '经典主题',
+		list: [{ id: '经典主题' }],
+		register: function (theme) { this.list.push(theme); },
+		// 下一个可切换到的主题 (按登记顺序循环)
+		next: function () {
+			for (var i = 0; i < this.list.length; i++) {
+				if (this.list[i].id === this.current) return this.list[(i + 1) % this.list.length];
+			}
+			return this.list[0];
+		},
+		// 切换到指定主题: 先停用其他主题, 再启用目标主题
+		set: function (id) {
+			var theme = null, i, t;
+			for (i = 0; i < this.list.length; i++) if (this.list[i].id === id) theme = this.list[i];
+			if (!theme) return;
+			for (i = 0; i < this.list.length; i++) {
+				t = this.list[i];
+				if (t !== theme && t.leave) t.leave();
+			}
+			if (theme.enter) theme.enter();
+			this.current = theme.id;
+		},
+		// 页面打开时确定初始主题: 有保存过的选择则沿用, 否则使用默认主题 (不写入保存)
+		init: function (defaultId) {
+			var saved = null, i, known = false;
+			try { saved = localStorage.getItem(this.storageKey); } catch (e) {}
+			for (i = 0; i < this.list.length; i++) if (this.list[i].id === saved) known = true;
+			this.set(known ? saved : defaultId);
+		},
+		// 访客主动切换: 应用并保存选择
+		activate: function (id) {
+			if (id === this.current) return;
+			this.set(id);
+			try { localStorage.setItem(this.storageKey, id); } catch (e) {}
+		}
+	};
+</script>
 
 <!-- ==================== 【节日主题背景 · 圣诞】整块开始 ====================
-	· 作用范围: 只替换「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
-	  标题文字、备案文字/图标、流星全部原样保留
-	· 恢复默认星空背景: 把下方 XMAS_ON 改成 false (立即恢复); 确定不再需要后,
-	  把从「整块开始」到「整块结束」之间的全部内容删除即可 (页面其余部分不依赖本块)
-	· 换成别的节日: 复制本块, 改 <style> 的 id 与脚本里对应的 id, 替换配色与装饰图形 -->
+	· 作用范围: ①「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
+	            ②全站主题色 (价格、圆圈问号、各子标题、按钮、输入框等靛蓝系配色 → 圣诞松绿系)。
+	            标题文字、备案文字/图标、流星全部原样保留
+	· 切换主题: 左侧滑出菜单的"主题"项可在「经典主题」与本主题之间切换, 访客的选择保存在其本地
+	· 恢复默认 (星空背景 + 原靛蓝主题色):
+	  - 只让没切换过主题的访客默认看到经典主题: 把下方脚本里的 XMAS_ON 改成 false
+	    (已在菜单里选过"圣诞主题"的访客仍沿用其保存的选择)
+	  - 让所有访客都恢复经典主题: 把从「整块开始」到「整块结束」之间的全部内容删除 (页面其余部分不依赖本块)
+	· 新增别的主题: 复制本块, 改 <style> 的 id、脚本里的 THEME_ID (即菜单里显示的主题 id) 以及配色与装饰图形 -->
 <style id="theme-xmas">
 	/* 1) 底色: 青蓝→松绿的夜色, 左下/右下两团糖果粉红光, 顶部奶油金与薄荷光 (覆盖原靛蓝/紫渐变) */
 	#siteHeader,
@@ -360,7 +448,45 @@
 		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));
 	}
 
-	/* 6) 飘雪: 雪花由下方脚本逐片随机生成 (大小/速度/透明度/起点/摇摆/漂移各不相同), 这里只定义运动方式。
+	/* 6) 主题色 (松绿系): 页面上所有 indigo、blue 系工具类 (含 hover、focus 变体) 由脚本改写 Tailwind 调色板换色;
+	   这里覆盖主样式、内联 SVG 里写死的靛蓝色值 */
+	:root { --xa-50: #effaf4; --xa-100: #d7f3e6; --xa-200: #b2e7d1; --xa-600: #0f8666; --xa-700: #0d6b55; }
+	.weight-input::placeholder { color: #6fcfb0; }
+	.horizontal-input-group label { color: var(--xa-600); }
+	.star-filled { color: var(--xa-700); }
+	.combat-card { border-color: var(--xa-200); }
+	.combat-card-head { background-image: linear-gradient(135deg, var(--xa-600), #17a58c); }
+	.combat-card-body { color: var(--xa-700); }
+	.combat-detail-pop { border-color: var(--xa-200); }
+	.price-card-3d {
+		border-color: var(--xa-200);
+		box-shadow: 0 3px 0 0 var(--xa-200), 0 2px 6px rgba(15, 134, 102, 0.08), 0 8px 18px rgba(15, 134, 102, 0.16);
+	}
+	.attack-gauge-dot { background: var(--xa-600); }
+	.attack-gauge-track.gauge-idle { background: repeating-linear-gradient(-45deg, var(--xa-200) 0 5px, var(--xa-50) 5px 10px); }
+	.btn-outline { border-color: rgba(15, 134, 102, 0.35) !important; }
+	.btn-outline:hover { border-color: rgba(15, 134, 102, 0.65) !important; }
+	.btn-outline.border-indigo-100 { border-color: var(--xa-100) !important; }
+	/* 圆圈问号: 内联 SVG 的描边与问号点 */
+	.input-hint-q circle[stroke], .input-hint-q path[stroke] { stroke: var(--xa-600); }
+	.input-hint-q circle[fill] { fill: var(--xa-600); }
+	/* 勾选框的"勾": 原生控件, 用 accent-color 指定选中色 */
+	input[type="checkbox"] { accent-color: var(--xa-600); }
+	/* 列表滚动条 (原为淡蓝) → 淡绿 */
+	.scroll-content::-webkit-scrollbar-track { background: #e3f4ec; }
+	.scroll-content::-webkit-scrollbar-thumb { background: #86c7ab; }
+	/* 攻击卡标题文字的靛蓝阴影 → 深绿阴影 */
+	.combat-head-scale { text-shadow: 0 1px 2px rgba(19, 74, 64, 0.35); }
+	/* 突变闪现高亮的靛蓝光晕 → 松绿光晕 (同名关键帧, 后定义者生效; 关闭主题后自动用回原定义) */
+	@keyframes tagFlash {
+		0% { box-shadow: 0 0 0 2px rgba(15, 134, 102, 0.95), 0 0 14px 2px rgba(15, 134, 102, 0.70), 0 2px 6px rgba(0, 0, 0, 0.20); }
+		60% { box-shadow: 0 0 0 2px rgba(15, 134, 102, 0.80), 0 0 10px 1px rgba(15, 134, 102, 0.45), 0 2px 5px rgba(0, 0, 0, 0.15); }
+		100% { box-shadow: 0 0 0 0 rgba(15, 134, 102, 0), 0 0 0 0 rgba(15, 134, 102, 0), 0 0 0 rgba(0, 0, 0, 0); }
+	}
+	/* 价格: 配合金色果实币图标, 改用暖金色 */
+	#priceText { color: #b45309; }
+
+	/* 7) 飘雪: 雪花由下方脚本逐片随机生成 (大小/速度/透明度/起点/摇摆/漂移各不相同), 这里只定义运动方式。
 	   外层负责下落 (含少量整体横向漂移), 内层负责左右摇摆; xc 为少量缓慢旋转的大雪花晶片 */
 	.xf {
 		position: absolute;
@@ -397,21 +523,51 @@
 	@keyframes xmasSpin {
 		to { transform: rotate(360deg); }
 	}
-
-	/* 尊重系统「减弱动态效果」偏好: 脚本不再生成飘雪与闪烁星星 */
 </style>
 <script>
 	(function () {
-		var XMAS_ON = true;                                  // ← 圣诞背景开关: 改成 false 立即恢复默认星空背景
-		var el = document.getElementById('theme-xmas');     // ← 与上方 <style id="theme-xmas"> 对应
-		if (el) el.disabled = !XMAS_ON;
-		if (!XMAS_ON) return;
-		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		var THEME_ID = '雪花飘飘：圣蛋';                                  // ← 主题 id: 雪花飘飘：圣蛋"
+		var XMAS_ON = true;                                     // ← 是否作为默认主题 (没切换过主题的访客默认看到的效果); 改成 false 则默认为经典主题
+		var el = document.getElementById('theme-xmas');         // ← 与上方 <style id="theme-xmas"> 对应
+		if (!window.SiteThemes) return;                         // 页面的主题管理器不存在时不启用
 
+		// ---- 主题色: 把 Tailwind 的 indigo / blue 调色板改写为圣诞松绿系; 停用主题时还原 ----
+		var PALETTE = { 50: '#effaf4', 100: '#d7f3e6', 200: '#b2e7d1', 300: '#84d8ba', 400: '#4fc39d', 500: '#1fa97f', 600: '#0f8666', 700: '#0d6b55', 800: '#11574a', 900: '#134a40' };
+		var paletteTimer = null, paletteApplied = false, ownColors = null;
+		var setColors = function (colors) {
+			var cfg = window.tailwind.config || {};
+			var theme = cfg.theme || {}, ext = theme.extend || {};
+			window.tailwind.config = Object.assign({}, cfg, { theme: Object.assign({}, theme, { extend: Object.assign({}, ext, { colors: colors }) }) });
+		};
+		var applyPalette = function () {
+			if (!window.tailwind) return false;
+			var ext = (window.tailwind.config && window.tailwind.config.theme && window.tailwind.config.theme.extend) || {};
+			if (!paletteApplied) ownColors = ext.colors || {};   // 记下站点自己的颜色配置, 供还原
+			setColors(Object.assign({}, ownColors, { indigo: PALETTE, blue: PALETTE }));
+			paletteApplied = true;
+			return true;
+		};
+		var restorePalette = function () {
+			if (paletteTimer) { clearInterval(paletteTimer); paletteTimer = null; }
+			if (!paletteApplied || !window.tailwind) return;
+			setColors(Object.assign({}, ownColors));             // 换回站点自己的颜色配置, indigo/blue 回到 Tailwind 默认值
+			paletteApplied = false;
+		};
+		var applyPaletteWhenReady = function () {
+			if (applyPalette()) return;
+			var tries = 0;                                        // Tailwind 尚未就绪时稍后重试
+			paletteTimer = setInterval(function () {
+				if (applyPalette() || ++tries > 40) { clearInterval(paletteTimer); paletteTimer = null; }
+			}, 50);
+		};
+
+		// ---- 飘雪 ----
+		var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		var rnd = function (a, b) { return a + Math.random() * (b - a); };
 		var set = function (node, name, value) { node.style.setProperty(name, value); };
+		var snowOn = false;
 
-		// 在标题区/备案区现有的流星装饰层里生成飘雪与闪烁星星 (全部带 data-xmas 标记, 重建时先清掉)
+		// 在标题区/备案区现有的流星装饰层里生成飘雪与闪烁星星 (全部带 data-xmas 标记, 重建或停用时清掉)
 		var build = function (host, snowStep, starCount) {
 			if (!host) return;
 			var layer = host.firstElementChild;
@@ -431,7 +587,7 @@
 				set(flake, '--x', rnd(-2, 100).toFixed(1) + '%');
 				set(flake, '--s', size.toFixed(1) + 'px');
 				set(flake, '--d', dur.toFixed(1) + 's');
-				set(flake, '--dl', (-rnd(0, dur)).toFixed(1) + 's');       // 负延迟: 一打开就有雪花在半空
+				set(flake, '--dl', (-rnd(0, dur)).toFixed(1) + 's');       // 负延迟: 一启用就有雪花在半空
 				set(flake, '--o', (crystal ? rnd(0.45, 0.8) : rnd(0.35, 0.95)).toFixed(2));
 				set(flake, '--g', rnd(-22, 22).toFixed(0) + 'px');
 				set(flake, '--h', height + 'px');
@@ -452,21 +608,41 @@
 			}
 		};
 		var start = function () {
+			if (!snowOn || reducedMotion) return;
 			build(document.getElementById('siteHeader'), 16, 10);
 			build(document.getElementById('siteFooter'), 22, 5);
 		};
-		if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-		else start();
-
-		// 窗口宽度变化 (如手机横竖屏切换) 时按新尺寸重建
-		var timer;
-		window.addEventListener('resize', function () {
-			clearTimeout(timer);
-			timer = setTimeout(start, 250);
+		var resizeTimer;
+		window.addEventListener('resize', function () {   // 窗口宽度变化 (如手机横竖屏切换) 时按新尺寸重建
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(start, 250);
 		});
+
+		// ---- 向页面的主题管理器登记: enter=启用本主题, leave=停用本主题 ----
+		SiteThemes.register({
+			id: THEME_ID,
+			enter: function () {
+				if (el) el.disabled = false;
+				applyPaletteWhenReady();
+				snowOn = true;
+				if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+				else start();
+			},
+			leave: function () {
+				if (el) el.disabled = true;
+				restorePalette();
+				snowOn = false;
+				var nodes = document.querySelectorAll('[data-xmas]');
+				for (var i = nodes.length - 1; i >= 0; i--) { if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]); }
+			}
+		});
+		// 页面打开时: 沿用访客上次选择的主题; 没有记录时按 XMAS_ON 决定默认主题
+		SiteThemes.init(XMAS_ON ? THEME_ID : '经典主题');
 	})();
 </script>
 <!-- ==================== 【节日主题背景 · 圣诞】整块结束 ==================== -->
+
+
 </head>
 <body class="bg-gradient-to-br from-blue-50 to-indigo-100 font-sans antialiased overflow-hidden h-full p-1 sm:p-6">
 
@@ -475,27 +651,12 @@
 				<div :style="exitHoldMinH ? { minHeight: exitHoldMinH } : {}" class="rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
 								<!-- 页面顶部标题区 -->
 								<div id="siteHeader" class="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-1.5 px-5 text-center border-b border-white/20">
-												<!--
 												<div class="absolute inset-0 overflow-hidden pointer-events-none">
-																<div class="meteor" style="top: -10%; left: 10%; animation-delay: 0s;"></div>
-																<div class="meteor" style="top: -20%; left: 40%; animation-delay: 1.2s;"></div>
-																<div class="meteor" style="top: -5%; left: 70%; animation-delay: 2.5s;"></div>
-																<div class="meteor" style="top: -15%; left: 25%; animation-delay: 3.8s;"></div>
-																<div class="meteor" style="top: -25%; left: 85%; animation-delay: 0.5s;"></div>
-																<div class="meteor" style="top: -10%; left: 55%; animation-delay: 1.8s;"></div>
-																<div class="meteor" style="top: -30%; left: 15%; animation-delay: 3.1s;"></div>
-																<div class="meteor" style="top: -8%; left: 80%; animation-delay: 4.2s;"></div>
-																<div class="meteor" style="top: -20%; left: 30%; animation-delay: 0.8s;"></div>
-																<div class="meteor" style="top: -12%; left: 60%; animation-delay: 2.1s;"></div>
-																<div class="meteor" style="top: -18%; left: 5%; animation-delay: 3.5s;"></div>
-																<div class="meteor" style="top: -22%; left: 75%; animation-delay: 4.8s;"></div>
-
 																<div class="star" style="width: 1.5px; height: 1.5px; top: 10%; left: 8%;"></div>
 																<div class="star" style="width: 2px; height: 2px; top: 20%; left: 85%;"></div>
 																<div class="star" style="width: 1px; height: 1px; top: 50%; left: 50%;"></div>
 																<div class="star" style="width: 1.5px; height: 1.5px; top: 70%; left: 20%;"></div>
 												</div>
-												-->
 
 												<h2 class="text-nowrap drop-shadow-[0_2px_10px_rgba(0,0,0,0.3)] relative z-10"
 																				style="font-family: sans-serif;
@@ -575,6 +736,12 @@
 																												class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">原创性声明</button>
 																				<button @click="openModal('creditsAndLicenses'); sideMenuOpen = false"
 																												class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">鸣谢与开源许可</button>
+																												<!-- 主题切换: 显示的是点击后可切换到的主题 (主题 id); 未安装其他主题时自动隐藏 -->
+																												<button type="button" x-cloak x-show="nextSiteThemeId" @click="toggleSiteTheme()"
+																													class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left flex items-center justify-between">
+																													<span x-text="nextSiteThemeId"></span>
+																													<span class="text-[0.65rem] text-indigo-400 flex-shrink-0">切换主题</span>
+																												</button>
 																</div>
 												</div>
 
@@ -608,12 +775,15 @@
 																<div x-show="selectedCropId === null" class="text-xs font-semibold uppercase tracking-wider text-indigo-500 mb-1">版本</div>
 
 																<div class="flex flex-wrap items-center gap-2">
-																				<div class="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+																				<div class="flex flex-wrap items-center gap-2 flex-1 min-w-0 relative" x-ref="catTabs">
+																					<!-- 版本按钮的选中高亮滑块: 切换版本时从旧按钮平滑滑到新按钮; 按钮自身只负责白底与文字变色 -->
+																					<span x-ref="catGlider" x-cloak class="absolute top-0 left-0 rounded-lg bg-indigo-500 shadow-lg pointer-events-none cat-glider"
+																						:class="catGliderReady ? 'cat-glider-ready' : ''" :style="catGliderStyle"></span>
 																								<template x-for="cat in categories" :key="cat.id">
-																												<button @click="selectCategory(cat.id)"
-																																				:class="selectedCategory === cat.id ? 'bg-indigo-500 text-white shadow-lg scale-105' : 'bg-white/80 text-indigo-600 shadow-sm hover:bg-white'"
-																																				class="px-3.5 py-1 rounded-lg font-bold text-sm transition-all btn-outline hover:scale-105">
-																																<span x-text="cat.name"></span>
+																																				<button type="button" :data-cat-tab="cat.id" @click="selectCategory(cat.id)"
+																																					:class="selectedCategory === cat.id ? 'cat-tab-on' : 'bg-white/80 text-indigo-600 shadow-sm hover:bg-white'"
+																																							class="cat-tab px-3.5 py-1 rounded-lg font-bold text-sm transition-colors btn-outline">
+																																<span class="cat-tab-label" x-text="cat.name"></span>
 																												</button>
 																								</template>
 																				</div>
@@ -774,9 +944,11 @@
 
 																								</div>
 
-																								<div x-show="!currentCrop?.combat" class="flex items-center gap-0.5">
+																								<div x-show="!currentCrop?.combat" class="relative flex items-center gap-0.5">
 																												<img src="img/misc/fengkuangbi.png" alt="icon" class="w-10 h-10 object-contain flex-shrink-0 drop-shadow-sm">
-																												<div x-ref="priceTextEl" class="text-3xl font-extrabold text-indigo-600 leading-tight whitespace-nowrap" x-text="formattedPrice"></div>
+																												<div x-ref="priceTextEl" id="priceText" class="text-3xl font-extrabold text-indigo-600 leading-tight whitespace-nowrap" x-text="formattedPrice"></div>
+																												<span x-ref="priceDelta" x-cloak x-show="priceDeltaText" class="price-delta" aria-hidden="true"
+																													:class="priceDeltaDir > 0 ? 'price-delta-up' : 'price-delta-down'" x-text="priceDeltaText"></span>
 																								</div>
 																								<!-- 重量输入栏(仅攻击作物, 保持原位左对齐不居中): 占比/时间输入不适用; 输入框后圆圈问号(空输入显示, 主题蓝轮廓)点击弹出输入说明(全局弹窗) -->
 																								<div x-cloak x-show="currentCrop?.combat" class="w-fit mt-1 flex items-center gap-1.5 relative" data-input-row>
@@ -1016,16 +1188,10 @@
 				</div> <!-- 页面轮廓结束 -->
 
 				<div id="siteFooter" :style="footerHidden ? { zIndex: '-1', opacity: '0', transition: footerInstantHide ? 'none' : 'opacity 200ms ease-in' } : { opacity: '1', transition: 'opacity 300ms ease-out' }" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
-								<!--
 								<div class="absolute inset-0 overflow-hidden pointer-events-none">
-												<div class="meteor" style="top: 5%; left: 15%; animation-delay: 0.1s;"></div>
-												<div class="meteor" style="top: 10%; left: 30%; animation-delay: 0.5s;"></div>
-												<div class="meteor" style="top: 15%; left: 45%; animation-delay: 0.9s;"></div>
-												<div class="meteor" style="top: 20%; left: 60%; animation-delay: 1.3s;"></div>
 												<div class="star" style="width: 1.5px; height: 1.5px; top: 8%; left: 20%;"></div>
 												<div class="star" style="width: 2px; height: 2px; top: 18%; left: 70%;"></div>
 								</div>
-								-->
 								<div class="relative z-10 flex items-center justify-center gap-2 sm:gap-4 text-nowrap overflow-hidden">
 																<div class="flex items-center gap-1 flex-shrink-0">
 																								<img src="beian.png" class="h-3 w-auto sm:h-3.5 flex-shrink-0"/>
@@ -1187,6 +1353,11 @@ function farmCalculator() {
 								listModeOpen: false,      // 排序下拉面板展开状态
 								suanguoOpen: false,          // "算过"下拉面板(计算历史)展开状态
 								cardMenuOpen: false,          // 卡片右上角聚合菜单(果王参赛/收藏/分享计算)展开状态
+								priceDeltaText: '',        // 价格增减飘字内容(如 '+1.25万'); 空串=不显示
+								priceDeltaDir: 1,          // 价格飘字方向: 1=上涨(红) -1=下跌(绿)
+								catGliderStyle: '',        // 版本按钮选中高亮滑块的内联样式(位置/宽度)
+								siteThemeId: (window.SiteThemes && SiteThemes.current) || '经典',   // 当前主题 id (侧滑菜单的主题项据此显示可切换到的主题)
+								catGliderReady: false,     // 滑块已完成首次定位: 之后的位移才播放过渡(避免载入时从左侧飞入)
 								listUiVisible: true, // 抽屉收回期间暂缓列表/操作行重现, 待计算抽屉完全滑出后再进场
 								exitHoldMinH: '',        // 退出计算页时冻结页面轮廓高度(抽屉页高度, 至少视口-页脚), 备案区保持进入前位置不随内容塌缩上移
 								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜, 纯透明度渐变不改display), 避免抽屉穿过页脚
@@ -1915,6 +2086,7 @@ function farmCalculator() {
 																this.fitCropScrollArea();
 																this.fitPriceText();
 																if (this.guowangOpen) this.fitGuowangBox();
+																this.updateCatGlider();   // 版本按钮高亮滑块跟随视口重定位
 																if (this.introOpen) this.fitIntroBox();
 																if (this.inputHintOpen) this.positionInputHint();   // 输入提示弹窗(fixed)跟随视口重定位
 								if (this.cardMenuOpen) this.positionCardMenu();   // 聚合菜单弹层(fixed)跟随视口重定位
@@ -1923,6 +2095,12 @@ function farmCalculator() {
 												this.$watch('currentCrop', () => this.$nextTick(() => this.fitPriceText()));
 												// 价格文本变化时重算字号(极端超长的价格也能保持一行)
 												this.$watch('formattedPrice', () => this.fitPriceText());
+												// 价格数值变化 → 数字动效 + 增减飘字
+												this.$watch('priceValue', (now, prev) => this.onPriceChange(now, prev));
+												// 版本切换 → 高亮滑块滑到新按钮; 版本栏重新显示时(从计算页返回)重新定位
+												this.$watch('selectedCategory', () => this.$nextTick(() => this.updateCatGlider()));
+												this.$watch('listUiVisible', () => this.$nextTick(() => this.updateCatGlider()));
+												this.$nextTick(() => this.updateCatGlider());
 												// 圆圈问号按钮随输入非空隐藏时, 同步收起输入提示弹窗
 												this.$watch('inputHintVisible', (v) => { if (!v) this.inputHintOpen = false; });
 				// 聚合菜单弹层(fixed)打开时定位(任何打开路径统一走这里)
@@ -3251,6 +3429,75 @@ function farmCalculator() {
 																(p.g || []).forEach(id => { if (this.checkedTags.has(id)) this.checkedTags.set(id, true); });
 																this.showMaturity = false;
 												} catch (e) { console.error('分享链接解析失败', e); }
+								},
+
+
+								// ========== 主题切换 (侧滑菜单) ==========
+								// 菜单项显示的是"点击后可切换到的主题" (主题 id + "主题"); 只注册了一个主题时 (未安装任何节日主题) 不显示
+								get nextSiteThemeId() {
+									if (!window.SiteThemes) return '';
+									this.siteThemeId;   // 读取当前主题 id 以建立依赖: 切换主题后本项标签随之刷新
+									return SiteThemes.list.length < 2 ? '' : SiteThemes.next().id;
+								},
+								toggleSiteTheme() {
+									const id = this.nextSiteThemeId;
+									if (!id) return;
+									SiteThemes.activate(id);
+									this.siteThemeId = id;
+									this.sideMenuOpen = false;
+									this.showToast('已切换到' + id + '主题');
+								},
+
+								// ========== 价格变动动效 ==========
+								// 价格数值变化时: 数字按涨跌方向顶一下, 并在价格右上角飘出增减幅度。
+								// 只对"同一作物的计算页内"的价格变化生效 (进入计算页/切换作物不播);
+								// 连续快速变化(如连续输入)期间算作同一批, 飘字显示相对该批起点的总差额, 涨跌方向反转时重新起算。
+								get priceValue() { return this.computeTotalValue(); },
+
+								// 增减幅度的数字部分, 沿用价格的 万/亿 单位习惯 (正负与箭头由调用方添加)
+								formatPriceAmount(abs) {
+									if (abs >= 100000000) return (abs / 100000000).toFixed(2) + '亿';
+									if (abs >= 10000) return (abs / 10000).toFixed(2) + '万';
+									return String(Math.round(abs));
+								},
+
+								onPriceChange(now, prev) {
+									if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+									const fx = this._priceFx || (this._priceFx = { crop: null, base: null, at: 0 });
+									// 刚进入计算页或切换了作物: 只记录起点, 不播动效
+									if (this.selectedCropId === null || !this.currentCrop || this.selectedCropId !== fx.crop) {
+										fx.crop = this.selectedCropId;
+										fx.base = now;
+										fx.at = 0;
+										return;
+									}
+									const step = now - prev;
+									if (Math.abs(step) < 0.5) return;   // 忽略浮点误差级别的变化
+									// 距上一次变化超过 900ms 视为新的一批; 同一批内涨跌方向反转则从上一步重新起算
+									if (fx.base === null || Date.now() - fx.at > 900 || (now - fx.base) * step <= 0) fx.base = prev;
+									fx.at = Date.now();
+									const total = now - fx.base;
+									this.priceDeltaDir = step > 0 ? 1 : -1;
+									this.priceDeltaText = (total > 0 ? '+' : '-') + this.formatPriceAmount(Math.abs(total));
+									this.$nextTick(() => {
+										// 重新触发动画: 先取消再在下一帧恢复
+										const delta = this.$refs.priceDelta;
+										if (delta) { delta.style.animation = 'none'; void delta.offsetWidth; delta.style.animation = ''; }
+										const price = this.$refs.priceTextEl;
+										if (price) { delete price.dataset.bump; void price.offsetWidth; price.dataset.bump = step > 0 ? 'up' : 'down'; }
+									});
+								},
+
+								// ========== 版本按钮选中高亮滑块 ==========
+								updateCatGlider() {
+									const box = this.$refs.catTabs;
+									const btn = box ? box.querySelector('[data-cat-tab="' + this.selectedCategory + '"]') : null;
+									if (!btn || !btn.offsetWidth) { this.catGliderStyle = 'opacity:0'; return; }   // 版本栏隐藏时(计算页)或尚未排版时不定位
+									// 宽高都取按钮自身尺寸 (版本按钮换行排列时, 滑块只覆盖选中的那一个按钮)
+									this.catGliderStyle = 'width:' + btn.offsetWidth + 'px;height:' + btn.offsetHeight + 'px;transform:translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px) scale(1.05);opacity:1';
+									if (!this.catGliderReady) {
+										requestAnimationFrame(() => { this.catGliderReady = true; });   // 首次定位后再启用过渡
+									}
 								},
 
 

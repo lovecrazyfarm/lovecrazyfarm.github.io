@@ -97,6 +97,8 @@
 								}
 
 								.content-bg { background: #fefef7; }
+								/* 撕纸线占位 (页面里 id="tearStrip" 的元素): 默认不显示, 仅节日主题启用时显现 */
+								#tearStrip { display: none; }
 
 								/* 搜索框占位文本居中 (输入文字仍左对齐) */
 								.search-input::placeholder { text-align: center; }
@@ -415,9 +417,60 @@
 			linear-gradient(165deg, #0f4c5c 0%, #0f5e57 45%, #14654b 100%);
 		border-color: rgba(255, 255, 255, 0.3);
 	}
-	/* 标题区与白色功能区连接处的横线 (border-b border-white/20) → 撑满为底色本身, 不显示;
-	   经典主题的星夜底与这行白边协调所以保留原样, 本主题里它是一条突兀的亮线 */
-	#siteHeader { border-bottom-color: transparent; }
+/* 标题区与功能区的衔接处: 经典主题在此是 border-b border-white/20 的一条亮边, 本主题改成"撕纸线" ——
+   这条边线改成纸色 (与功能区底色相同, 看不出来), 紧挨其下的 #tearStrip (页面里的一小条占位) 画出一排浅色短线,
+   左右两端留出半椭圆的透明缺口, 整体像一张可以沿着线撕下来的纸券。
+   ◆ 可调参数: 短线的颜色 (#d8d1bd, 越接近 #fefef7 越浅) / 段长与间隔 (6px、11px) / 纸带高度 (14px) /
+              缺口大小 (7px 6px = 向内 7px、上下各 6px) / 缺口阴影浓度 (0.35) */
+#siteHeader { border-bottom-color: #fefef7; }
+#tearStrip {
+	display: block;
+	position: relative;
+	height: 14px;
+	overflow: hidden;
+	/* 纸面只铺中间一段 (左右各留 20px, 由下面的 .tear-cap 盖纸并挖出缺口), 上面再叠一排短线:
+	   短线高 2px, 每段 6px、间隔 5px */
+	background-image:
+		repeating-linear-gradient(90deg, #d8d1bd 0 6px, rgba(0, 0, 0, 0) 6px 11px),
+		linear-gradient(#fefef7, #fefef7);
+	background-size: calc(100% - 20px) 2px, calc(100% - 20px) 100%;
+	background-position: 10px center, 10px 0;
+	background-repeat: no-repeat, no-repeat;
+}
+/* 两端纸边: 各盖一小块纸片, 并在页面边缘挖掉一个半椭圆, 透出页面底色 = 纸张凹进去的缺口 */
+#tearStrip .tear-cap {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 10px;
+	background: #fefef7;
+}
+#tearStrip .tear-cap-l {
+	left: 0;
+	-webkit-mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+}
+#tearStrip .tear-cap-r {
+	right: 0;
+	-webkit-mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+}
+/* 缺口内侧的一圈淡阴影: 让缺口看起来是纸凹进去, 而不是单纯挖空 */
+#tearStrip::before,
+#tearStrip::after {
+	content: '';
+	position: absolute;
+	top: 1px;
+	bottom: 1px;
+	width: 7px;
+	border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.35);
+	pointer-events: none;
+}
+#tearStrip::before { left: 0; }
+#tearStrip::after { right: 0; transform: scaleX(-1); }
+/* 页面外的填充色 (只在本主题生效) */
+body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #d7f3e6, #b2e7d1); }
 
 	/* 2) 标题区主角: 左边笑脸圣诞树 + 右边小雪人。手机到电脑都显示, 尺寸随屏宽缩放 (手机上小而完整) */
 	#siteHeader::before {
@@ -662,7 +715,7 @@
 
 
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-indigo-100 font-sans antialiased overflow-hidden h-full p-1 sm:p-6">
+<body class="bg-gradient-to-br from-blue-100 to-indigo-100 font-sans antialiased overflow-hidden h-full p-1 sm:p-6">
 
 <div x-data="farmCalculator()" x-init="init()" class="max-w-[800px] w-full mx-auto relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar">
 				<!-- 页面轮廓开始 -->
@@ -708,6 +761,8 @@
 												</h2>
 								</div>
 
+								<!-- 撕纸线 (节日主题用): 标题区与功能区之间的一小条纸带, 默认不占位; 启用节日主题时显示为可撕开的虚线, 样式全部写在主题块里 -->
+								<div id="tearStrip" aria-hidden="true"><i class="tear-cap tear-cap-l"></i><i class="tear-cap tear-cap-r"></i></div>
 								<!-- 内容区域开始 -->
 								<div class="p-4 md:p-6 content-bg">
 												<!-- 内容区域顶部按钮栏 -->
@@ -952,13 +1007,7 @@
 																												</template>
 
 
-																												<div x-cloak x-show="introOpen && hasCropIntro" x-transition x-ref="introPop" data-intro-pop @resize.window="if (introOpen) fitIntroBox()" class="absolute top-full left-0 mt-1 w-64 max-w-[75vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-200 shadow-lg z-30 text-left">
-																																<div x-cloak x-show="cropIntroTitle" class="font-semibold text-indigo-600 mb-0.5">
-																																	<span x-text="cropIntroTitle"></span>
-																																	<span x-cloak x-show="rangeBadge" class="ml-1.5 whitespace-nowrap">范围 <span x-text="formattedRange"></span></span>
-																																</div>
-																																<div class="text-xs text-slate-600 leading-relaxed" x-text="cropIntroBody"></div>
-																												</div>
+																												<!-- 作物介绍弹层已移至 body 层(fixed 挂视口, 搜索 id="introPop"): 价格卡 overflow-hidden 会截断卡内 absolute 弹层, 长介绍只能挤在卡内滚动 -->
 
 																								</div>
 
@@ -1122,7 +1171,7 @@
 																</div>
 
 																<div class="px-4 pb-1 text-center order-2 sm:order-none" x-cloak x-show="currentCrop">
-																				<div x-cloak x-show="currentCrop.growthSpeed === -404" class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-full text-sm font-medium">
+																				<div x-cloak x-show="currentCrop?.growthSpeed === -404" class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-full text-sm font-medium">
 																								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
 																												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
 																								</svg>
@@ -1231,6 +1280,15 @@
 						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数 (无天气道具果精灵加速)</div>
 					</div>
 				</div>
+				<!-- 作物介绍弹窗(全局唯一, fixed 挂视口突破价格卡裁剪, 介绍再长也完整展示): 定位到作物名称按钮左对齐下方, 由 positionIntro 定位 -->
+				<div x-cloak x-show="introOpen && hasCropIntro" x-transition.opacity.duration.150ms id="introPop" data-intro-pop style="visibility: hidden;"
+					class="fixed w-64 max-w-[75vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-200 shadow-lg z-[120] text-left">
+					<div x-show="cropIntroTitle" class="font-semibold text-indigo-600 mb-0.5">
+						<span x-text="cropIntroTitle"></span>
+						<span x-show="rangeBadge" class="ml-1.5 whitespace-nowrap">范围 <span x-text="formattedRange"></span></span>
+					</div>
+					<div class="text-xs text-slate-600 leading-relaxed" x-text="cropIntroBody"></div>
+				</div>
 				<!-- 计算页右上角聚合菜单弹层(全局唯一, fixed 挂视口突破价格卡裁剪): 果王参赛/收藏/分享计算; 打开时由 positionCardMenu 定位到"三"按钮右对齐下方 -->
 				<div x-cloak x-show="cardMenuOpen" x-transition.opacity.duration.150ms id="cardMenuPop" data-card-menu-pop style="visibility: hidden;"
 					class="fixed w-36 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-100 shadow-lg p-1.5 z-[120] text-left space-y-0.5">
@@ -1329,6 +1387,44 @@
 // ==================== Alpine.js 组件 ====================
 // 分享链接固定指向正式域名 (无论页面从何处打开, 复制的都是公网可访问的链接)
 const SHARE_BASE = 'https://fknc666.cn/';
+
+// ---- 分享链接紧凑编码: 链接 = SHARE_BASE + '#c=' + 编码串, 只用 URL 安全字符 (A-Z a-z 0-9 - _), 不含任何拼音 id ----
+// 编码串由几个字段首尾相接组成, 每个字段按 base64url 字符表转成字符 (1 个字符 = 6 位):
+//   作物指纹 4 字 | 开关 1 字 | 重量 3 字 | 突变 (长度不定) | 校验 2 字
+//   · 作物指纹: 作物 id 的 24 位哈希。与作物在 data.js 里的排列顺序无关 —— 中间插入、调整作物都不影响旧链接
+//   · 开关 1 字: 6 个二进制位 (低位→高位) = 优选 / 拉满 / 近期 / 琥珀 / 橙钻 / 突变是否采用列表形式
+//   · 重量 3 字: 重量 × 100 取整 (0 = 未填)。占比与时间在打开链接时由重量重新推算 (页面里三者本就互相联动)
+//   · 突变: 该作物可用突变列表 (getUniqueTagIds 的顺序) 里的序号。勾得少用"列表"(每个突变 1 字), 勾得多用"位图"(整体更短)
+//   · 校验 2 字: 已勾突变里最大序号之前的突变 id 顺序哈希。若 data.js 在此之前插入/调整了突变 (其后突变的序号随之顺延),
+//     旧链接会被拒绝 (页面提示重新分享), 而不是按错位的序号悄悄勾错; 只在作物突变列表的末尾追加新突变
+//     (如往 group_activity 末尾加活动突变, 且该组排在作物 tagGroups 的最后) 则不影响旧链接
+// 旧版链接 (#c= + base64 的 JSON, 含完整 id) 仍可正常打开
+const SHARE_B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+// 把非负整数 n 写成 len 个字符 (高位在前)
+const shareB64 = (n, len) => {
+	let s = '';
+	for (let i = len - 1; i >= 0; i--) s += SHARE_B64[Math.floor(n / Math.pow(64, i)) % 64];
+	return s;
+};
+// 读取 s 从第 at 个字符起的 len 个字符所表示的整数; 含非法字符时返回 -1
+const shareUnB64 = (s, at, len) => {
+	let n = 0;
+	for (let i = 0; i < len; i++) {
+		const v = SHARE_B64.indexOf(s[at + i]);
+		if (v < 0) return -1;
+		n = n * 64 + v;
+	}
+	return n;
+};
+// 字符串的 32 位哈希 (FNV-1a)
+const shareHash = (str) => {
+	let h = 0x811c9dc5;
+	for (let i = 0; i < str.length; i++) {
+		h ^= str.charCodeAt(i);
+		h = Math.imul(h, 0x01000193) >>> 0;
+	}
+	return h >>> 0;
+};
 
 // "近期"勾选框一键选中/取消的突变集合: 活动轮换时只需维护此数组, 勾选/取消与勾选状态联动均以此为准。
 // 注意: "活动突变"分组的划分(哪些突变属于活动突变)以 data.js 的 tagGroups.group_activity 为准, 不由本数组决定
@@ -1455,7 +1551,6 @@ function farmCalculator() {
 																this.guowangOpen = false;
 																this.cardMenuOpen = false;
 																this.inputHintOpen = false;
-																this.$nextTick(() => this.fitIntroBox());
 												}
 								},
 
@@ -1516,18 +1611,34 @@ function farmCalculator() {
 										pop.style.visibility = 'visible';
 								},
 
-								// 介绍(story)框尺寸自适应: 限制在价格卡片内部, 不超出卡片边界
-								fitIntroBox() {
-												const box = this.$refs.introPop;
-												const card = document.getElementById('priceCardPlaceholder');
-												if (!box || !card) return;
-												const cardRect = card.getBoundingClientRect();
-												const anchor = box.parentElement.getBoundingClientRect();
-												const safe = 8; // 与卡片边缘保留的安全间距
-												const availW = cardRect.right - anchor.left - safe;
-												const availH = cardRect.bottom - (anchor.bottom + 4) - safe; // 4 = mt-1
-												box.style.maxWidth = Math.max(120, availW) + 'px';
-												box.style.maxHeight = Math.max(60, availH) + 'px';
+							// 介绍框定位: 锚到作物名称按钮左对齐下方(fixed 挂视口, 不受价格卡 overflow-hidden 裁剪, 介绍再长也能完整看);
+							// 左右钳位不出视口, 下方放不下时翻到按钮上方, 两头都放不下时限制高度(框内滚动); 定位期间暂不可见, 防在左上角闪现
+								positionIntro() {
+									const pop = document.getElementById('introPop');
+									if (!pop || !this.introOpen) return;
+									const btn = document.querySelector('[data-intro-btn]');
+									if (!btn) { this.introOpen = false; return; }   // 名称按钮已不在(如已退出计算页)时直接收起
+									const r = btn.getBoundingClientRect();
+									pop.style.visibility = 'hidden';
+									pop.style.maxHeight = '';   // 先按自然高度测量
+									pop.style.left = '0px';
+									pop.style.top = '0px';
+									const pw = pop.offsetWidth, ph = pop.offsetHeight;
+									const vw = window.innerWidth, vh = window.innerHeight;
+									let left = r.left;   // 与原 left-0 一致: 弹层左缘对齐名称按钮左缘
+									left = Math.min(Math.max(8, left), Math.max(8, vw - pw - 8));
+									const gap = 4, edge = 8;
+									let top = r.bottom + gap;
+									let maxH = vh - edge - top;   // 按钮下方的可用高度
+									const above = r.top - gap - edge;   // 按钮上方的可用高度
+									if (ph > maxH && above > maxH) {   // 下方放不下且上方更宽裕 → 翻到按钮上方
+										maxH = above;
+										top = r.top - gap - Math.min(ph, above);
+									}
+									pop.style.maxHeight = Math.max(60, maxH) + 'px';
+									pop.style.left = Math.round(left) + 'px';
+									pop.style.top = Math.round(top) + 'px';
+									pop.style.visibility = 'visible';
 								},
 
 								// 果王框尺寸自适应: 与介绍框一致, 限制在价格卡片内, 超出则滚动
@@ -2105,7 +2216,7 @@ function farmCalculator() {
 																this.fitPriceText();
 																if (this.guowangOpen) this.fitGuowangBox();
 																this.updateCatGlider();   // 版本按钮高亮滑块跟随视口重定位
-																if (this.introOpen) this.fitIntroBox();
+																if (this.introOpen) this.positionIntro();   // 作物介绍弹层(fixed)跟随视口重定位
 																if (this.inputHintOpen) this.positionInputHint();   // 输入提示弹窗(fixed)跟随视口重定位
 								if (this.cardMenuOpen) this.positionCardMenu();   // 聚合菜单弹层(fixed)跟随视口重定位
 												});
@@ -2123,6 +2234,7 @@ function farmCalculator() {
 												this.$watch('inputHintVisible', (v) => { if (!v) this.inputHintOpen = false; });
 				// 聚合菜单弹层(fixed)打开时定位(任何打开路径统一走这里)
 				this.$watch('cardMenuOpen', (v) => { if (v) this.$nextTick(() => this.positionCardMenu()); });
+				this.$watch('introOpen', (v) => { if (v) this.$nextTick(() => this.positionIntro()); });
 												// 果王面板打开后限制尺寸, 不超出价格卡片
 												this.$watch('guowangOpen', (nv) => {
 																if (nv) this.$nextTick(() => this.fitGuowangBox());
@@ -3388,22 +3500,117 @@ function farmCalculator() {
 												this.shareConfig();
 								},
 
+								// 生成分享链接: 编码串里带上作物、重量、已勾突变, 以及优选/拉满/近期/琥珀/橙钻这几个开关的状态
 								shareConfig() {
 									if (!this.currentCrop) return;
-									const payload = {
-										c: this.currentCrop.id,
-										w: this.weightInput,
-										p: this.percentInput,
-										t: this.timeInput,
-										g: this.getUniqueTagIds(this.currentCrop).filter(id => this.checkedTags.get(id) === true),
-									};
+									const ids = this.getUniqueTagIds(this.currentCrop);
+									const checkedIdx = ids.map((id, i) => this.checkedTags.get(id) === true ? i : -1).filter(i => i >= 0);
+									const flags = (this.quickSelectOn ? 1 : 0) | (this.quickSelectMax ? 2 : 0) | (this.recentActivityOn ? 4 : 0) | (this.hupoOn ? 8 : 0) | (this.czOn ? 16 : 0);
 									// 链接固定用正式域名, 换域名时只需改 SHARE_BASE 常量
-									const url = SHARE_BASE + '#c=' + encodeURIComponent(btoa(JSON.stringify(payload)));
+									const url = SHARE_BASE + '#c=' + this.encodeShare(this.currentCrop.id, ids, checkedIdx, this.weightInput, flags);
 									// 前文补充: 作物名 · 重量 · 突变数(干净简短直观, 不含价格), 链接换行跟在后面
 									const parts = [this.currentCrop.name];
 									if (this.weightInput) parts.push(this.weightInput + 'kg');
-									parts.push(payload.g.length > 0 ? payload.g.length + '个突变' : '无突变');
+									parts.push(checkedIdx.length > 0 ? checkedIdx.length + '个突变' : '无突变');
 									this.copyText(parts.join(' · ') + ': ' + '\n' + url);
+								},
+								// 生成编码串 (即链接里 #c= 后面的部分); 各字段含义见 SHARE_BASE 处的说明
+								encodeShare(cropId, allTagIds, checkedIdx, weightText, flags) {
+									const maskLen = Math.ceil(allTagIds.length / 6);
+									const useList = checkedIdx.length < maskLen;   // 列表更短时用列表, 否则用位图
+									let tags, maxIdx = -1;
+									if (useList) {
+										tags = checkedIdx.map(i => shareB64(i, 1)).join('');
+										if (checkedIdx.length) maxIdx = checkedIdx[checkedIdx.length - 1];
+									} else {
+										let m = 0;
+										checkedIdx.forEach(i => { m += Math.pow(2, i); });
+										tags = shareB64(m, maskLen);
+										for (let i = allTagIds.length - 1; i >= 0; i--) { if (checkedIdx.includes(i)) { maxIdx = i; break; } }
+									}
+									const w = Math.round(parseFloat(weightText) * 100) || 0;   // 未填/非法重量按 0 (未填) 处理
+									const check = shareHash('t' + allTagIds.slice(0, maxIdx + 1).join(',')) % 4096;
+									return shareB64(shareHash(cropId) & 0xFFFFFF, 4) + shareB64(flags | (useList ? 32 : 0), 1) + shareB64(w, 3) + tags + shareB64(check, 2);
+								},
+								// 解析编码串 → { crop, idx, weight, quick, max, recent, hupo, cz }; 无法解析或与当前数据不符时返回 null
+								decodeShare(code) {
+									if (code.length < 10) return null;
+									const fp = shareUnB64(code, 0, 4), flags = shareUnB64(code, 4, 1), w = shareUnB64(code, 5, 3);
+									if (fp < 0 || flags < 0 || w < 0) return null;
+									const crop = itemsData.find(c => (shareHash(c.id) & 0xFFFFFF) === fp);
+									if (!crop) return null;
+									const ids = this.getUniqueTagIds(crop);
+									const tagsPart = code.slice(8, -2);
+									const check = shareUnB64(code, code.length - 2, 2);
+									if (check < 0 || /[^A-Za-z0-9\-_]/.test(tagsPart)) return null;
+									let idx;
+									if (flags & 32) {   // 列表形式: 每个字符是一个序号
+										idx = Array.from(tagsPart, ch => SHARE_B64.indexOf(ch));
+									} else {            // 位图形式: 第 i 位为 1 表示第 i 个突变已勾选
+										if (tagsPart.length !== Math.ceil(ids.length / 6)) return null;
+										const m = shareUnB64(tagsPart, 0, tagsPart.length);
+										if (m < 0) return null;
+										idx = [];
+										for (let i = 0; i < ids.length; i++) if (Math.floor(m / Math.pow(2, i)) % 2) idx.push(i);
+									}
+									if (idx.some(i => i < 0 || i >= ids.length)) return null;
+									const maxIdx = idx.length ? Math.max.apply(null, idx) : -1;
+									if (shareHash('t' + ids.slice(0, maxIdx + 1).join(',')) % 4096 !== check) return null;
+									return { crop: crop, idx: idx, weight: w, quick: !!(flags & 1), max: !!(flags & 2), recent: !!(flags & 4), hupo: !!(flags & 8), cz: !!(flags & 16) };
+								},
+								// 按解析结果还原计算页
+								applyShare(cfg) {
+									const crop = cfg.crop;
+									this.selectCategory(crop.categories.includes('cat_attack') ? 'cat_attack' : 'cat_putong');
+									this.selectCrop(crop);
+									const ids = this.getUniqueTagIds(crop);
+									// 还原过程中暂时屏蔽这几个方法的副作用 (写入计算历史/本机的"上次组合"、重绘突变区), 完成后恢复 ——
+									// 打开别人的分享链接不应改动本机记录, 突变区由 init 在还原完成后统一渲染
+									const quiet = ['recordPriceChange', 'saveLastTags', 'renderUnselectedTags'];
+									const saved = {};
+									quiet.forEach(k => { saved[k] = this[k]; this[k] = function () {}; });
+									try {
+										if (!crop.combat) {
+											this.hupoOn = cfg.hupo;
+											this.czOn = cfg.cz;
+											// 依次"重放"分享时开着的开关, 重建各开关的回退快照 (之后取消勾选时才能正确退回)
+											if (cfg.quick) {
+												this.quickSelectBefore = new Map(this.checkedTags);
+												this.quickSelectOn = true;
+												this.quickSelectLevel2();
+												this.quickSelectAfter = new Map(this.checkedTags);
+											}
+											if (cfg.max) {
+												this.quickSelectMaxBefore = new Map(this.checkedTags);
+												this.quickSelectMax = true;
+												this.quickSelectLevel2();
+												this.quickSelectMaxAfter = new Map(this.checkedTags);
+											}
+											if (cfg.recent) {
+												this.recentActivityBackup = new Map(this.checkedTags);
+												this.recentActivityOn = true;
+												RECENT_ACTIVITY_TAG_IDS.forEach(id => { if (this.checkedTags.has(id)) this.checkedTags.set(id, true); });
+											}
+										}
+										// 突变以分享时实际勾选的为准 (开关打开之后手动增减过的也原样还原)
+										const picked = new Set(cfg.idx);
+										const nm = new Map(this.checkedTags);
+										ids.forEach((id, i) => nm.set(id, picked.has(i)));
+										this.checkedTags = nm;
+										this.syncHupoCz();
+										// 占比与时间由重量推算 (页面里三者本就互相联动, 链接里只存重量); 旧版链接存了这两个原值, 直接沿用
+										if (cfg.weight > 0) {
+												this.weightInput = String(cfg.weight / 100);
+											if (!crop.combat) {
+													if (cfg.p || cfg.t) { this.percentInput = cfg.p; this.timeInput = cfg.t; }
+													else this.updateFromWeight();
+											}
+										}
+									} finally {
+										quiet.forEach(k => { this[k] = saved[k]; });
+									}
+									this.tagTouched = false;   // 与正常进入计算页一致: 不显示"恢复上次"
+									this.showMaturity = false;
 								},
 
 								async copyText(text) {
@@ -3432,22 +3639,28 @@ function farmCalculator() {
 												this._toastTimer = setTimeout(() => { this.toastMsg = ''; }, 2200);
 								},
 
-								// 从分享链接还原配置: #c=base64({c:作物id, w:重量, p:占比, t:时间, g:已勾突变})
+								// 从分享链接还原配置 (#c=编码串, 格式见 SHARE_BASE 处的说明); 旧版链接 (#c=base64 JSON, 含完整 id) 仍可打开
 								restoreFromHash() {
-												const m = location.hash.match(/^#c=(.+)$/);
-												if (!m) return;
-												try {
-																const p = JSON.parse(atob(decodeURIComponent(m[1])));
-																const crop = itemsData.find(c => c.id === p.c);
-																if (!crop) return;
-																this.selectCategory(crop.categories.includes('cat_attack') ? 'cat_attack' : 'cat_putong');
-																this.selectCrop(crop);
-																if (p.w) this.weightInput = String(p.w);
-																if (p.p) this.percentInput = String(p.p);
-																if (p.t) this.timeInput = String(p.t);
-																(p.g || []).forEach(id => { if (this.checkedTags.has(id)) this.checkedTags.set(id, true); });
-																this.showMaturity = false;
-												} catch (e) { console.error('分享链接解析失败', e); }
+									const m = location.hash.match(/^#c=(.+)$/);
+									if (!m) return;
+									let raw = m[1];
+									try { raw = decodeURIComponent(raw); } catch (e) {}
+									let cfg = null;
+									try {   // 旧版: base64 的 JSON (只存了作物/重量/占比/时间/已勾突变, 没有开关状态)
+										const p = JSON.parse(atob(raw));
+										const crop = p && itemsData.find(c => c.id === p.c);
+										if (crop) {
+											const g = p.g || [];
+											const ids = this.getUniqueTagIds(crop);
+											cfg = { crop: crop, idx: ids.map((id, i) => g.includes(id) ? i : -1).filter(i => i >= 0), weight: Math.round(parseFloat(p.w) * 100) || 0, quick: false, max: false, recent: false, hupo: true, cz: true, p: p.p == null ? '' : String(p.p), t: p.t == null ? '' : String(p.t) };
+										}
+									} catch (e) {}
+									if (!cfg) cfg = this.decodeShare(raw);   // 现行: 紧凑编码
+									if (!cfg) {
+										this.showToast('分享链接无效或与当前数据不匹配, 请让对方重新分享');
+										return;
+									}
+									this.applyShare(cfg);
 								},
 
 

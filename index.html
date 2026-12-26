@@ -75,6 +75,9 @@
 												.crop-card-anim { animation: none; }
 												.calc-drawer { transition: none !important; }
 												.attack-gauge-dot { transition: none !important; }
+									.fb-enter, .fb-leave { transition: none !important; }   /* 悬浮栏显隐 */
+									.floating-bar-btn { transition: none !important; }   /* 按压/回弹 */
+									.floating-bar-btn.fb-on > svg, .floating-bar-btn.fb-on > img { animation: none !important; }   /* 选中图标回弹 */
 								}
 
 								/* 计算页抽屉过渡: 价格卡/突变区/战斗提示块绑定相同的 x-transition —— 进入延迟150ms(等列表淡出)后自底部滑升,
@@ -338,9 +341,9 @@
 								     颜色不在这里 —— 写在 HTML 的 class 上 (indigo 系工具类), 自动跟随主题配色 */
 								:root {
 									/* ---- 手机端 (<640px) ---- */
-									--fb-bottom: 18px;    /* 栏的底边距视口底部多远 (数值越大越靠上) */
+									--fb-bottom: 48px;    /* 栏的底边距视口底部多远 (数值越大越靠上) */
 									--fb-offset-x: 0px;   /* 水平偏移: 负值向左、正值向右, 0 = 水平居中 */
-									--fb-btn: 52px;       /* 每个按钮的宽 = 高 */
+									--fb-btn: 48px;       /* 每个按钮的宽 = 高 */
 									--fb-gap: 10px;       /* 按钮之间的间距 */
 									--fb-pad: 7px;        /* 栏的内边距 (按钮到栏边缘的距离) */
 									--fb-min-width: 0px;  /* 栏的最小宽度: 0 = 由三个按钮撑开; 调大 (如 240px) 后按钮在栏内均匀分布 */
@@ -349,9 +352,9 @@
 								/* ---- 电脑端 (≥640px): 独立配置, 不必与手机端一致 ---- */
 								@media (min-width: 640px) {
 									:root {
-										--fb-bottom: 128px;    /* 电脑端: 距底抬高一些 */
+										--fb-bottom: 96px;    /* 电脑端: 距底抬高一些 */
 										--fb-offset-x: 0px;   /* 水平偏移 */
-										--fb-btn: 52px;       /* 按钮略大 */
+										--fb-btn: 48px;       /* 按钮略大 */
 										--fb-gap: 24px;       /* 间距略宽 */
 										--fb-pad: 8px;        /* 内边距略宽 */
 										--fb-min-width: 0px;  /* 栏最小宽度 */
@@ -380,9 +383,25 @@
 									align-items: center;
 									justify-content: center;
 									cursor: pointer;
-									transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+													/* 松手回弹: 弹簧曲线(第二控制点超过 1, 带轻微过冲); 底色/字色/阴影平滑渐变 */
+													transition: transform 0.26s cubic-bezier(0.3, 1.4, 0.4, 1), background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 								}
-								.floating-bar-btn:active { transform: scale(0.94); }
+													/* 按压跟手: 按住期间过渡压缩到 40ms(按下即缩), 松手用上面的弹簧曲线回弹 —— 按下快、回弹Q弹, 避免旧"慢缩慢回"的拖沓感 */
+													.floating-bar-btn:active { transform: scale(0.92); transition-duration: 0.04s; }
+													/* 选中瞬间图标回弹: fb-on 类随选中态挂上, 图标播一次短促弹性放大(切换分类的即时反馈); 取消选中时类摘除, 动画随选择器失效自然复位 */
+													@keyframes fbPop {
+														0% { transform: scale(0.6); }
+														55% { transform: scale(1.18); }
+														100% { transform: scale(1); }
+													}
+													.floating-bar-btn.fb-on > svg,
+													.floating-bar-btn.fb-on > img { animation: fbPop 0.34s cubic-bezier(0.3, 1.1, 0.5, 1); }
+													/* 显隐过渡: 入场自下方 16px 上浮+渐显(带轻微回弹), 离场快速下沉+渐隐; 纯 transform/opacity 动画(全程合成器执行, 60fps 不掉帧);
+													   变换里保留 translateX(-50%) —— 栏的水平居中靠它, 不能被过渡类覆盖丢掉; will-change 仅在过渡进行期间挂载(结束随类移除, 零常驻开销, 与抽屉过渡同思路) */
+													.fb-enter { transition: opacity 0.26s cubic-bezier(0.22, 0.9, 0.34, 1), transform 0.3s cubic-bezier(0.3, 1.18, 0.4, 1); will-change: transform, opacity; }
+													.fb-enter-start { opacity: 0; transform: translateX(-50%) translateY(16px); }
+													.fb-leave { transition: opacity 0.15s ease-in, transform 0.15s ease-in; will-change: transform, opacity; }
+													.fb-leave-end { opacity: 0; transform: translateX(-50%) translateY(12px); }
 								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + 栏距底部距离 + 12px 留白,
 								   使最后一行作物能滚到悬浮栏上方而不被遮住; 悬浮栏参数一改, 这里自动跟随 */
 								.crop-list-tail { padding-bottom: calc(var(--fb-bottom) + var(--fb-btn) + var(--fb-pad) * 2 + 12px + env(safe-area-inset-bottom, 0px)); }
@@ -843,9 +862,11 @@ div.content-bg { padding-top: 0.1rem; }
 																<div class="p-3 flex flex-col gap-2">
 																				<button @click="openHistory(); sideMenuOpen = false"
 																						class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">计算历史</button>
-																				<button @click="openModal('changelog'); sideMenuOpen = false"
-																												class="relative w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">
-																								<span x-text="'更新日志 (' + (modals.changelog.lines[0] || '') + ')'"></span>
+																				<!-- 主题切换: 显示的是点击后可切换到的主题 (主题 id); 未安装其他主题时自动隐藏 -->
+                                         <button type="button" x-cloak x-show="nextSiteThemeId" @click="toggleSiteTheme()"
+																													class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left flex items-center justify-between">
+                                                      <span x-text="nextSiteThemeId"></span>
+																										 <span class="text-[0.65rem] text-indigo-400 flex-shrink-0">切换主题</span>
 																				</button>
 																				<button @click="openModal('contact'); sideMenuOpen = false"
 																												class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">联系作者</button>
@@ -855,12 +876,10 @@ div.content-bg { padding-top: 0.1rem; }
 																												class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">原创性声明</button>
 																				<button @click="openModal('creditsAndLicenses'); sideMenuOpen = false"
 																												class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">鸣谢与开源许可</button>
-																												<!-- 主题切换: 显示的是点击后可切换到的主题 (主题 id); 未安装其他主题时自动隐藏 -->
-																												<button type="button" x-cloak x-show="nextSiteThemeId" @click="toggleSiteTheme()"
-																													class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left flex items-center justify-between">
-																													<span x-text="nextSiteThemeId"></span>
-																													<span class="text-[0.65rem] text-indigo-400 flex-shrink-0">切换主题</span>
-																												</button>
+																				<button @click="openModal('changelog'); sideMenuOpen = false"
+																												class="relative w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">
+																								<span x-text="'更新日志 (' + (modals.changelog.lines[0] || '') + ')'"></span>
+																				</button>
 																</div>
 												</div>
 
@@ -1274,24 +1293,25 @@ div.content-bg { padding-top: 0.1rem; }
 				<div x-show="selectedCropId === null && listUiVisible" class="floating-bar-clear" aria-hidden="true"></div>
 				<!-- 底部悬浮栏: 列表页的分类切换 —— 左: 星标(收藏作物 + 附加到星标的分类) / 中: 钱币(经济作物 cat_putong) / 右: 双刀(攻击作物 cat_attack);
 					 仅列表页显示(进入计算页隐藏, 返回时随列表一同出现)。位置/宽窄在样式表的 --fb-* 变量里调; 颜色为 indigo 系工具类, 随主题配色自动切换 -->
-				<div x-cloak x-show="selectedCropId === null && listUiVisible" x-transition.opacity.duration.150ms
-					 class="floating-bar bg-white/85 backdrop-blur-md border border-indigo-200 shadow-lg">
+				<div x-cloak x-show="selectedCropId === null && listUiVisible"
+						x-transition:enter="fb-enter" x-transition:enter-start="fb-enter-start" x-transition:leave="fb-leave" x-transition:leave-end="fb-leave-end"
+					 class="floating-bar bg-white/90 border border-indigo-200 shadow-lg">
 					<button type="button" @click="selectCategory('star')" :aria-pressed="isStarView ? 'true' : 'false'" title="星标" aria-label="星标"
 							class="floating-bar-btn"
-							:class="isStarView ? 'bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+							:class="isStarView ? 'fb-on bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
 						<svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" :fill="isStarView ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 							<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
 						</svg>
 					</button>
 					<button type="button" @click="selectCategory('cat_putong')" :aria-pressed="selectedCategory === 'cat_putong' ? 'true' : 'false'" title="经济作物" aria-label="经济作物"
 							class="floating-bar-btn"
-							:class="selectedCategory === 'cat_putong' ? 'bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
-								<!-- 游戏币: 直接用游戏内的疯狂币图标(img/misc/fengkuangbi.png, 与价格栏同款, 透明底金币) —— 无货币符号、观感即游戏币; 金币图案实际仅占画布约72%, 故尺寸比左右两个线条图标略大一档, 使视觉直径相当 -->
+							:class="selectedCategory === 'cat_putong' ? 'fb-on bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+								<!-- 直接用游戏内的疯狂币图标(img/misc/fengkuangbi.png, 与价格栏同款, 透明底金币) —— 无货币符号、观感即游戏币; 金币图案实际仅占画布约72%, 故尺寸比左右两个线条图标略大一档, 使视觉直径相当 -->
 								<img src="img/misc/fengkuangbi.png" alt="" aria-hidden="true" class="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow-sm">
 					</button>
 					<button type="button" @click="selectCategory('cat_attack')" :aria-pressed="selectedCategory === 'cat_attack' ? 'true' : 'false'" title="攻击作物" aria-label="攻击作物"
 							class="floating-bar-btn"
-							:class="selectedCategory === 'cat_attack' ? 'bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+							:class="selectedCategory === 'cat_attack' ? 'fb-on bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
 						<svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 							<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>
 							<line x1="13" x2="19" y1="19" y2="13"/>

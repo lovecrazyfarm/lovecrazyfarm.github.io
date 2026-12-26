@@ -333,22 +333,61 @@
 									100% { opacity: 0; transform: translateY(-24px) scale(0.92); }
 								}
 
-								/* ========== 版本按钮选中高亮滑块 ========== */
-								/* 按钮自身不设 z-index / transform, 这样按钮白底、滑块、文字三者落在同一层叠上下文里按层级叠放:
-								   白底(按钮) < 滑块(z:1) < 文字(z:2), 滑块从按钮下方滑过时文字始终可见 */
-								.cat-tab { position: relative; }
-								.cat-tab:active { transform: none; }
-								.cat-tab-label {
-									position: relative;
-									z-index: 2;
-									display: inline-block;
-									transition: transform 0.15s ease, color 0.15s ease;
+								/* ========== 底部悬浮栏 (列表页分类切换: 星标 / 经济作物 / 攻击作物) ==========
+								   ◆ 几何参数分两组独立配置: 下面 :root 组 = 手机端 (<640px), @media 组 = 电脑端 (≥640px), 两端互不影响, 改数值即可调整位置与宽窄;
+								     颜色不在这里 —— 写在 HTML 的 class 上 (indigo 系工具类), 自动跟随主题配色 */
+								:root {
+									/* ---- 手机端 (<640px) ---- */
+									--fb-bottom: 18px;    /* 栏的底边距视口底部多远 (数值越大越靠上) */
+									--fb-offset-x: 0px;   /* 水平偏移: 负值向左、正值向右, 0 = 水平居中 */
+									--fb-btn: 52px;       /* 每个按钮的宽 = 高 */
+									--fb-gap: 10px;       /* 按钮之间的间距 */
+									--fb-pad: 7px;        /* 栏的内边距 (按钮到栏边缘的距离) */
+									--fb-min-width: 0px;  /* 栏的最小宽度: 0 = 由三个按钮撑开; 调大 (如 240px) 后按钮在栏内均匀分布 */
+									--fb-radius: 999px;   /* 栏的圆角: 999px = 胶囊形, 改小则趋于方角 */
 								}
-								.cat-tab:hover .cat-tab-label { transform: scale(1.05); }
-								.cat-tab-on { color: #fff; }
-								.cat-tab-on .cat-tab-label { transition-delay: 0.12s; }   /* 文字等滑块快到位时再变白, 避免白字落在白底上 */
-								.cat-glider { opacity: 0; z-index: 1; pointer-events: none; }
-								.cat-glider-ready { transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1), width 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease; }
+								/* ---- 电脑端 (≥640px): 独立配置, 不必与手机端一致 ---- */
+								@media (min-width: 640px) {
+									:root {
+										--fb-bottom: 128px;    /* 电脑端: 距底抬高一些 */
+										--fb-offset-x: 0px;   /* 水平偏移 */
+										--fb-btn: 52px;       /* 按钮略大 */
+										--fb-gap: 24px;       /* 间距略宽 */
+										--fb-pad: 8px;        /* 内边距略宽 */
+										--fb-min-width: 0px;  /* 栏最小宽度 */
+										--fb-radius: 999px;   /* 圆角 */
+									}
+								}
+								.floating-bar {
+									position: fixed;
+									left: calc(50% + var(--fb-offset-x));
+									bottom: calc(var(--fb-bottom) + env(safe-area-inset-bottom, 0px));   /* iPhone 底部安全区自动让位 */
+									transform: translateX(-50%);
+									z-index: 45;                                   /* 高于底部备案区(40), 低于左侧菜单遮罩/面板、弹窗与计算历史抽屉 */
+									display: flex;
+									justify-content: center;
+									gap: var(--fb-gap);
+									padding: var(--fb-pad);
+									min-width: var(--fb-min-width);
+									border-radius: var(--fb-radius);
+								}
+								.floating-bar-btn {
+									width: var(--fb-btn);
+									height: var(--fb-btn);
+									flex: 0 0 auto;
+									border-radius: calc(var(--fb-radius) - var(--fb-pad));   /* 按钮圆角随栏内边距内缩, 与栏的外形保持一致 */
+									display: inline-flex;
+									align-items: center;
+									justify-content: center;
+									cursor: pointer;
+									transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+								}
+								.floating-bar-btn:active { transform: scale(0.94); }
+								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + 栏距底部距离 + 12px 留白,
+								   使最后一行作物能滚到悬浮栏上方而不被遮住; 悬浮栏参数一改, 这里自动跟随 */
+								.crop-list-tail { padding-bottom: calc(var(--fb-bottom) + var(--fb-btn) + var(--fb-pad) * 2 + 12px + env(safe-area-inset-bottom, 0px)); }
+				/* 页面末尾、备案区之后的占位高度 (与悬浮栏同高): 页面滚到底时备案区恰好停在悬浮栏上方 */
+				.floating-bar-clear { height: calc(var(--fb-bottom) + var(--fb-btn) + var(--fb-pad) * 2 + 8px + env(safe-area-inset-bottom, 0px)); }
 
 				</style>
 <script>
@@ -791,7 +830,8 @@ div.content-bg { padding-top: 0.1rem; }
 
 												<!-- 左侧滑页: 收纳其余顶部按钮 -->
 												<div x-show="sideMenuOpen" x-transition.opacity.duration.200ms style="display: none;"
-																 class="fixed inset-0 bg-black/40 z-40" @click="sideMenuOpen = false"></div>
+																<div x-show="sideMenuOpen" x-transition.opacity.duration.200ms style="display: none;"
+																class="fixed inset-0 bg-black/40 z-[46]" @click="sideMenuOpen = false"></div>
 												<div x-show="sideMenuOpen" style="display: none;"
 																 x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
 																 x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
@@ -801,6 +841,8 @@ div.content-bg { padding-top: 0.1rem; }
 																				<button @click="sideMenuOpen = false" class="text-indigo-400 hover:text-indigo-600 text-xl leading-none">&times;</button>
 																</div>
 																<div class="p-3 flex flex-col gap-2">
+																				<button @click="openHistory(); sideMenuOpen = false"
+																						class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">计算历史</button>
 																				<button @click="openModal('changelog'); sideMenuOpen = false"
 																												class="relative w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">
 																								<span x-text="'更新日志 (' + (modals.changelog.lines[0] || '') + ')'"></span>
@@ -822,68 +864,13 @@ div.content-bg { padding-top: 0.1rem; }
 																</div>
 												</div>
 
-												<!-- 收藏作物栏 -->
-												<div x-cloak x-show="selectedCropId === null && listUiVisible && starredCrops.length > 0" x-transition.opacity.duration.150ms class="mb-1.5">
-																<button type="button" @click="toggleStarredOpen()"
-																								class="text-xs font-semibold uppercase tracking-wider text-indigo-500 flex items-center gap-1.5 hover:text-indigo-600 transition-colors">
-																				<span>收藏作物</span>
-																				<span class="text-[0.6rem]" x-text="starredOpen ? '▲' : '▼'"></span>
-																</button>
-																<div x-cloak x-show="starredOpen" x-ref="starredGrid" class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
-																				<template x-for="crop in starredCrops" :key="'star_' + crop.id">
-																								<button @click="selectCrop(crop)"
-																																class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white">
-																												<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
-																																<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
-																																				:alt="crop.name"
-																																				class="w-full h-full object-contain"
-																																				@error="$event.target.style.display='none'">
-																												</div>
-																												<span class="mt-0.5 text-xs font-semibold text-gray-700 text-center leading-tight"
-																																x-text="crop.name"></span>
-																								</button>
-																				</template>
-																</div>
-												</div>
-
-												<!-- 固定栏: 选择作物后 版本按钮(不含"版本"标题)+价格卡 吸附视口顶部 -->
+												<!-- 固定栏: 选择作物后价格卡吸附视口顶部 (列表页时不吸顶; 内含作物列表与价格卡) -->
 												<div :class="selectedCropId !== null ? 'sticky top-0 z-30 bg-[#fefef7] pt-1.5' : ''">
 												<div x-show="selectedCropId === null && listUiVisible" x-transition.opacity.duration.150ms class="mb-1.5 pb-0.5">
-																<div x-show="selectedCropId === null" class="text-xs font-semibold uppercase tracking-wider text-indigo-500 mb-1">版本</div>
-
-																<div class="flex flex-wrap items-center gap-2">
-																				<div class="flex flex-wrap items-center gap-2 flex-1 min-w-0 relative" x-ref="catTabs">
-																					<!-- 版本按钮的选中高亮滑块: 切换版本时从旧按钮平滑滑到新按钮; 按钮自身只负责白底与文字变色 -->
-																					<span x-ref="catGlider" x-cloak class="absolute top-0 left-0 rounded-lg bg-indigo-500 shadow-lg pointer-events-none cat-glider"
-																						:class="catGliderReady ? 'cat-glider-ready' : ''" :style="catGliderStyle"></span>
-																								<template x-for="cat in categories" :key="cat.id">
-																																				<button type="button" :data-cat-tab="cat.id" @click="selectCategory(cat.id)"
-																																					:class="selectedCategory === cat.id ? 'cat-tab-on' : 'bg-white/80 text-indigo-600 shadow-sm hover:bg-white'"
-																																							class="cat-tab px-3.5 py-1 rounded-lg font-bold text-sm transition-colors btn-outline">
-																																<span class="cat-tab-label" x-text="cat.name"></span>
-																												</button>
-																								</template>
-																				</div>
-
-																				<div class="relative ml-auto" @click.outside="suanguoOpen = false">
-																								<button type="button" @click="suanguoOpen = !suanguoOpen"
-																																class="bg-indigo-50 text-indigo-600 px-3 py-1 rounded-lg text-xs font-semibold shadow-sm hover:bg-indigo-100 transition-all btn-outline border border-indigo-100 cursor-pointer flex items-center gap-0.5 flex-shrink-0">
-																												<span>算过</span>
-																												<span class="text-[0.55rem]" x-text="suanguoOpen ? '▲' : '▼'"></span>
-																								</button>
-																								<div x-cloak :class="suanguoOpen ? '' : 'hidden'"
-																												class="absolute top-full right-0 mt-1 w-36 rounded-xl bg-white border border-indigo-100 shadow-lg z-20 p-1.5">
-																												<div @click="openHistory(); suanguoOpen = false"
-																																				class="px-2.5 py-2 rounded-lg text-xs text-indigo-600 cursor-pointer transition-colors hover:bg-indigo-50">计算历史</div>
-																								</div>
-																				</div>
-																</div>
-												</div>
-
-												<div x-show="selectedCropId === null && listUiVisible" x-transition.opacity.duration.150ms class="mb-1.5 pb-0.5">
 																<div x-ref="cropScroll" class="no-scrollbar max-h-96 overflow-y-auto">
-																				<div class="sticky top-0 z-10 bg-[#fefef7] py-1 text-xs font-semibold uppercase tracking-wider text-indigo-500 mb-1.5 flex items-center justify-start gap-3">
-																				<span x-text="selectedCategory === 'cat_attack' ? '攻击作物' : '经济作物'"></span>
+																				<div x-show="!isStarView" class="sticky top-0 z-10 bg-[#fefef7] py-1 text-xs font-semibold uppercase tracking-wider text-indigo-500 mb-1.5 flex items-center justify-start gap-3">
+																				<span x-text="listTitle"></span>
+																				<div class="flex items-center gap-3 flex-shrink-0">
 																				<div class="relative">
 																								<input type="text"
 																												x-model="cropSearch"
@@ -924,24 +911,35 @@ div.content-bg { padding-top: 0.1rem; }
 																																</div>
 																												</div>
 																								</div>
+																								</div>
 																</div>
 																        <!-- gap-* 是作物列表items的间距 -->
-																				<div class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
-																								<template x-for="(crop, ci) in filteredCrops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
-																												<button data-crop-card @click="selectCrop(crop)"
-																																				:class="cropRevealAnim ? 'crop-card-anim' : ''"   // 返回列表时也重播(错峰起点见 revealDelayOrigin)
-																																				class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(Math.max(ci - revealDelayOrigin, 0), 28) * 0.035 + 's'">
-																																<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
-																																				<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
-																																								:alt="crop.name"
-																																								class="w-full h-full object-contain"
-																																								@error="$event.target.style.display='none'">
-																																</div>
-																												<span class="mt-0.5 text-xs font-semibold text-gray-700 text-center leading-tight"
-																																x-text="cropDisplayName(crop)"></span>
-																								</button>
-																				</template>
-																				<div x-cloak x-show="filteredCrops.length === 0" class="w-full text-center py-6 text-indigo-400 text-sm">无可选作物</div>
+																				<div class="crop-list-tail">
+																					<!-- 分区: 星标页 = 收藏作物 + 各"附加到星标"的分类 (data.js 里 categories 的 star:true), 各自独立分区、不合并, 无搜索/排序;
+																						 普通分类 = 单分区 (搜索 + 排序后的列表) -->
+																					<template x-for="sec in listSections" :key="sec.key + '_' + revealNonce">
+																						<div :class="sec.title ? 'mb-2' : ''">
+																							<div x-show="sec.title" class="text-xs font-semibold text-indigo-500 mb-1 pl-1 border-l-3 border-indigo-300" x-text="sec.title"></div>
+																							<div class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+																								<template x-for="(crop, ci) in sec.crops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
+																									<!-- 返回列表时也重播入场动画 (错峰起点见 revealDelayOrigin) -->
+																									<button data-crop-card @click="selectCrop(crop)"
+																										:class="cropRevealAnim ? 'crop-card-anim' : ''"
+																										class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(Math.max(ci + sec.offset - revealDelayOrigin, 0), 28) * 0.035 + 's'">
+																										<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
+																											<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
+																												:alt="crop.name"
+																												class="w-full h-full object-contain"
+																												@error="$event.target.style.display='none'">
+																										</div>
+																										<span class="mt-0.5 text-xs font-semibold text-gray-700 text-center leading-tight"
+																											x-text="cropDisplayName(crop)"></span>
+																									</button>
+																								</template>
+																								<div x-cloak x-show="sec.crops.length === 0" class="col-span-full w-full text-center py-6 text-indigo-400 text-sm" x-text="sec.empty"></div>
+																							</div>
+																						</div>
+																					</template>
 																				</div>
 																</div>
 												</div>
@@ -1272,6 +1270,40 @@ div.content-bg { padding-top: 0.1rem; }
 								</div>
 				</div>
 
+				<!-- 悬浮栏等高的占位 (仅列表页): 使底部备案区能滚到悬浮栏上方而不被遮住, 高度随 --fb-* 变量自动变化 -->
+				<div x-show="selectedCropId === null && listUiVisible" class="floating-bar-clear" aria-hidden="true"></div>
+				<!-- 底部悬浮栏: 列表页的分类切换 —— 左: 星标(收藏作物 + 附加到星标的分类) / 中: 钱币(经济作物 cat_putong) / 右: 双刀(攻击作物 cat_attack);
+					 仅列表页显示(进入计算页隐藏, 返回时随列表一同出现)。位置/宽窄在样式表的 --fb-* 变量里调; 颜色为 indigo 系工具类, 随主题配色自动切换 -->
+				<div x-cloak x-show="selectedCropId === null && listUiVisible" x-transition.opacity.duration.150ms
+					 class="floating-bar bg-white/85 backdrop-blur-md border border-indigo-200 shadow-lg">
+					<button type="button" @click="selectCategory('star')" :aria-pressed="isStarView ? 'true' : 'false'" title="星标" aria-label="星标"
+							class="floating-bar-btn"
+							:class="isStarView ? 'bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+						<svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" :fill="isStarView ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+						</svg>
+					</button>
+					<button type="button" @click="selectCategory('cat_putong')" :aria-pressed="selectedCategory === 'cat_putong' ? 'true' : 'false'" title="经济作物" aria-label="经济作物"
+							class="floating-bar-btn"
+							:class="selectedCategory === 'cat_putong' ? 'bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+								<!-- 游戏币: 直接用游戏内的疯狂币图标(img/misc/fengkuangbi.png, 与价格栏同款, 透明底金币) —— 无货币符号、观感即游戏币; 金币图案实际仅占画布约72%, 故尺寸比左右两个线条图标略大一档, 使视觉直径相当 -->
+								<img src="img/misc/fengkuangbi.png" alt="" aria-hidden="true" class="w-7 h-7 sm:w-8 sm:h-8 object-contain drop-shadow-sm">
+					</button>
+					<button type="button" @click="selectCategory('cat_attack')" :aria-pressed="selectedCategory === 'cat_attack' ? 'true' : 'false'" title="攻击作物" aria-label="攻击作物"
+							class="floating-bar-btn"
+							:class="selectedCategory === 'cat_attack' ? 'bg-indigo-500 text-white shadow-md' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'">
+						<svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>
+							<line x1="13" x2="19" y1="19" y2="13"/>
+							<line x1="16" x2="20" y1="16" y2="20"/>
+							<line x1="19" x2="21" y1="21" y2="19"/>
+							<polyline points="14.5 6.5 18 3 21 3 21 6 17.5 10"/>
+							<line x1="5" x2="9" y1="14" y2="18"/>
+							<line x1="7" x2="4" y1="17" y2="20"/>
+							<line x1="3" x2="5" y1="19" y2="21"/>
+						</svg>
+					</button>
+				</div>
 				<!-- 操作提示: 视口顶部居中, 列表页/计算页均可见 -->
 				<div x-cloak x-show="toastMsg" class="fixed top-64 left-1/2 -translate-x-1/2 z-[300] px-4 py-2 rounded-full bg-indigo-600 text-white text-sm shadow-lg whitespace-nowrap" x-text="toastMsg"></div>
 
@@ -1433,6 +1465,8 @@ const shareHash = (str) => {
 // "近期"勾选框一键选中/取消的突变集合: 活动轮换时只需维护此数组, 勾选/取消与勾选状态联动均以此为准。
 // 注意: "活动突变"分组的划分(哪些突变属于活动突变)以 data.js 的 tagGroups.group_activity 为准, 不由本数组决定
 const RECENT_ACTIVITY_TAG_IDS = ['huoshaoyun2', 'jiguang2', 'youhun2'];
+// 底部悬浮栏"星标"页的 selectedCategory 取值 (与 data.js 的 categories id 同一字段; 不与任何分类 id 冲突)
+const STAR_VIEW = 'star';
 
 function farmCalculator() {
 				return {
@@ -1469,13 +1503,10 @@ function farmCalculator() {
 								recentActivityBackup: null,
 								listMode: 'default',      // 作物列表模式: 'default' 默认排序 | 'value' 价值↓(满重0突变价格) | 'valuePlus' 价值↓+(计入专属突变+专属图片+点进自动勾选专属)
 								listModeOpen: false,      // 排序下拉面板展开状态
-								suanguoOpen: false,          // "算过"下拉面板(计算历史)展开状态
 								cardMenuOpen: false,          // 卡片右上角聚合菜单(果王参赛/收藏/分享计算)展开状态
 								priceDeltaText: '',        // 价格增减飘字内容(如 '+1.25万'); 空串=不显示
 								priceDeltaDir: 1,          // 价格飘字方向: 1=上涨(绿) -1=下跌(红)
-								catGliderStyle: '',        // 版本按钮选中高亮滑块的内联样式(位置/宽度)
 								siteThemeId: (window.SiteThemes && SiteThemes.current) || '经典',   // 当前主题 id (侧滑菜单的主题项据此显示可切换到的主题)
-								catGliderReady: false,     // 滑块已完成首次定位: 之后的位移才播放过渡(避免载入时从左侧飞入)
 								listUiVisible: true, // 抽屉收回期间暂缓列表/操作行重现, 待计算抽屉完全滑出后再进场
 								exitHoldMinH: '',        // 退出计算页时冻结页面轮廓高度(抽屉页高度, 至少视口-页脚), 备案区保持进入前位置不随内容塌缩上移
 								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜, 纯透明度渐变不改display), 避免抽屉穿过页脚
@@ -1495,7 +1526,6 @@ function farmCalculator() {
 								cropSearch: '',
 
 								sideMenuOpen: false,
-								starredOpen: (function () { try { return localStorage.getItem('farmStarredOpen') === '1'; } catch (e) { return false; } })(),
 
 								// ========== 星标相关 ==========
 								starredCropIds: [],
@@ -1518,7 +1548,6 @@ function farmCalculator() {
 																this.starredCropIds.splice(idx, 1);
 												}
 												this.saveStars();
-												this.$nextTick(() => this.fitCropScrollArea());
 								},
 
 								saveStars() {
@@ -1833,6 +1862,38 @@ function farmCalculator() {
 												}
 												return crops.sort((b, a) => (a.priority || 999) - (b.priority || 999));
 								},
+								// ========== 底部悬浮栏 · 星标页 ==========
+								get isStarView() {
+									return this.selectedCategory === STAR_VIEW;
+								},
+								// 列表标题: 普通分类 = 该分类名 (经济作物 / 攻击作物 / ...); 星标页不显示标题行 (见 HTML 里标题栏的 x-show)
+								get listTitle() {
+									const cat = this.categories.find(c => c.id === this.selectedCategory);
+									return cat ? cat.name : '';
+								},
+								// 列表页分区 (供 x-for 渲染): 星标页 = 收藏作物分区 + 各"附加到星标"的分类分区 (data.js 的 categories 里 star:true),
+								//   各自独立成区、互不合并, 没有搜索框与排序按钮, 分区内按默认顺序 (与"默认"排序一致) 排列;
+								// 普通分类 = 单分区 (搜索 + 排序后的 filteredCrops)。
+								// offset = 本分区首张卡片在全部卡片中的接续序号, 供返回列表时的入场动画错峰起点使用
+								get listSections() {
+									if (this.isStarView) {
+										const sections = [{
+											key: 'fav', title: '收藏作物', crops: this.starredCrops, offset: 0,
+											empty: '暂无收藏 · 进入计算页点右上角「≡」即可收藏',
+										}];
+										let offset = sections[0].crops.length;
+										for (const cat of this.categories) {
+											if (!cat.star) continue;
+											const crops = itemsData.filter(c => c.categories.includes(cat.id))
+												.sort((b, a) => (a.priority || 999) - (b.priority || 999));
+											sections.push({ key: cat.id, title: cat.name, crops, offset, empty: '暂无可选作物' });
+											offset += crops.length;
+										}
+										return sections;
+									}
+									return [{ key: this.selectedCategory, title: '', crops: this.filteredCrops, offset: 0, empty: '无可选作物' }];
+								},
+								// ========== 底部悬浮栏 · 星标页结束 ==========
 
 								get formattedPrice() {
 												const total = this.computeTotalValue();
@@ -2219,7 +2280,6 @@ function farmCalculator() {
 																this.fitCropScrollArea();
 																this.fitPriceText();
 																if (this.guowangOpen) this.fitGuowangBox();
-																this.updateCatGlider();   // 版本按钮高亮滑块跟随视口重定位
 																if (this.introOpen) this.positionIntro();   // 作物介绍弹层(fixed)跟随视口重定位
 																if (this.inputHintOpen) this.positionInputHint();   // 输入提示弹窗(fixed)跟随视口重定位
 								if (this.cardMenuOpen) this.positionCardMenu();   // 聚合菜单弹层(fixed)跟随视口重定位
@@ -2230,10 +2290,6 @@ function farmCalculator() {
 												this.$watch('formattedPrice', () => this.fitPriceText());
 												// 价格数值变化 → 数字动效 + 增减飘字
 												this.$watch('priceValue', (now, prev) => this.onPriceChange(now, prev));
-												// 版本切换 → 高亮滑块滑到新按钮; 版本栏重新显示时(从计算页返回)重新定位
-												this.$watch('selectedCategory', () => this.$nextTick(() => this.updateCatGlider()));
-												this.$watch('listUiVisible', () => this.$nextTick(() => this.updateCatGlider(true)));
-												this.$nextTick(() => this.updateCatGlider());
 												// 圆圈问号按钮随输入非空隐藏时, 同步收起输入提示弹窗
 												this.$watch('inputHintVisible', (v) => { if (!v) this.inputHintOpen = false; });
 				// 聚合菜单弹层(fixed)打开时定位(任何打开路径统一走这里)
@@ -2366,7 +2422,7 @@ function farmCalculator() {
 												this.cardMenuOpen = false;
 												this.guowangOpen = false;
 												this.renderUnselectedTags();
-												this.$nextTick(() => { if (this.listUiVisible) this.fitCropScrollArea(); });
+												this.$nextTick(() => { if (this.$refs.cropScroll) this.$refs.cropScroll.scrollTop = 0; if (this.listUiVisible) this.fitCropScrollArea(); });
 								},
 
 								selectCrop(crop) {
@@ -2395,7 +2451,6 @@ function farmCalculator() {
 																this._rootEl.scrollTop = 0;   // 进入计算页回到容器顶部, 保证抽屉自视口底部滑升
 																this.cardMenuOpen = false;
 																this.guowangOpen = false;
-																this.suanguoOpen = false;
 																this.clearAllInputs();
 																this.initCheckedTags();
 																// 价值↓+ 模式: 点进"专属条目"(作物名-专属突变名)时自动勾选其专属突变
@@ -2449,31 +2504,6 @@ function farmCalculator() {
 												// 图片类型: 全局 GUOWANG_IMGS 路径数组, 行内 img 为索引, 为空/不填/越界时回退首个
 												return GUOWANG_IMGS[line?.img ?? 0] || GUOWANG_IMGS[0] || '';
 								},
-
-
-								toggleStarredOpen() {
-												const collapsing = this.starredOpen;
-												if (collapsing) {
-																// 收起时先同步预填作物区高度(按收起后的位置计算),
-																// 使页面总高度在收起前后保持不变, 避免底部流星区瞬间闪现
-																const el = this.$refs.cropScroll;
-																const grid = this.$refs.starredGrid;
-																if (el && grid && grid.offsetHeight > 0) {
-																				const top = el.getBoundingClientRect().top;
-																				const h = Math.max(window.innerHeight - (top - grid.offsetHeight), 240);
-																				el.style.maxHeight = h + 'px';
-																}
-												}
-												this.starredOpen = !this.starredOpen;
-												try { localStorage.setItem('farmStarredOpen', this.starredOpen ? '1' : '0'); } catch (e) {}
-												if (!collapsing) {
-																// 展开时交由 nextTick 重算(测量值与展开后终态一致);
-																// 收起时不能再调 fitCropScrollArea: nextTick 回调会在栅格隐藏前测量,
-																// 算出偏小的高度覆盖上面的预填值, 导致底部流星区闪现
-																this.$nextTick(() => this.fitCropScrollArea());
-												}
-								},
-
 								fitCropScrollArea() {
 												// 作物选择区高度自适应: 精确填充到视口下沿(流星区上缘恰好位于折叠线, 仅滚动到底才可见), 最小 240px
 												const el = this.$refs.cropScroll;
@@ -3268,9 +3298,11 @@ function farmCalculator() {
 												const price = this.computeTotalValue();
 												if (isNaN(weight) || weight <= 0 || price <= 0) return;
 
+												const crop = this.currentCrop;   // 记下触发写入的作物, 回调时据此核对
 												clearTimeout(this._historyTimer);
 												this._historyTimer = setTimeout(() => {
-																const now = new Date();
+																												// 防抖 1.5s 内已退出计算页(返回列表/历史恢复后立即返回)或换了作物: 不再写入 (原实现在此处读 this.currentCrop 会报错)
+																if (!this.currentCrop || this.currentCrop.id !== crop.id) return;																const now = new Date();
 																const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
 
 																const baseTagIds = ['xingkong0', 'liuguang0', 'shuijing0', 'jin0', 'yin0'];
@@ -3500,7 +3532,6 @@ function farmCalculator() {
 																this.showToast('选好作物进入计算页后，这里就能把配置分享给好友');
 																return;
 												}
-												this.suanguoOpen = false;
 												this.shareConfig();
 								},
 
@@ -3723,24 +3754,6 @@ function farmCalculator() {
 										if (price) { delete price.dataset.bump; void price.offsetWidth; price.dataset.bump = step > 0 ? 'up' : 'down'; }
 									});
 								},
-
-								// ========== 版本按钮选中高亮滑块 ==========
-								updateCatGlider(instant) {
-									const box = this.$refs.catTabs;
-									const btn = box ? box.querySelector('[data-cat-tab="' + this.selectedCategory + '"]') : null;
-									if (!btn || !btn.offsetWidth) { this.catGliderStyle = 'opacity:0'; return; }   // 版本栏隐藏时(计算页)或尚未排版时不定位
-									// 宽高都取按钮自身尺寸 (版本按钮换行排列时, 滑块只覆盖选中的那一个按钮)
-									this.catGliderStyle = 'width:' + btn.offsetWidth + 'px;height:' + btn.offsetHeight + 'px;transform:translate(' + btn.offsetLeft + 'px,' + btn.offsetTop + 'px) scale(1.05);opacity:1';
-									if (instant) {
-												// 瞬时定位: 版本栏刚重新显示(如从计算页返回)时, 高亮直接出现在当前版本按钮上,
-												// 不从离开前的旧位置滑过来; 先摘过渡类 → 定位 → 下一帧挂回
-												this.catGliderReady = false;
-												requestAnimationFrame(() => { this.catGliderReady = true; });
-									} else if (!this.catGliderReady) {
-												requestAnimationFrame(() => { this.catGliderReady = true; });   // 首次定位后再启用过渡
-									}
-								},
-
 
 								openModal(type) {
 												const modal = modals[type];

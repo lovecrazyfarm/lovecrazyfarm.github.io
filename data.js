@@ -600,10 +600,13 @@ const battleItemsData = [
 	},
 ];
 
+// 分类数据
+// star(可缺省): true = 该分类附加到悬浮栏"星标"页展示 (排在收藏作物之后, 各自独立分区, 不与收藏作物合并);
+//   缺省/false = 不在星标页出现。星标页没有搜索框与排序按钮, 分区内按默认顺序(优先级)排列。
 const categories = [
 	{ id: 'cat_putong', name: '经济作物' },
 	{ id: 'cat_attack', name: '攻击作物' },
-	{ id: 'cat_guowang', name: '第4届果王预测作物' },
+	{ id: 'cat_guowang', name: '第4届果王预测作物', star: true },
 ];
 
 itemsData.push(...battleItemsData);

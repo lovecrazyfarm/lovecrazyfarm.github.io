@@ -512,13 +512,13 @@
 }
 #tearStrip .tear-cap-l {
 	left: 0;
-	-webkit-mask: radial-gradient(9px 8px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-	mask: radial-gradient(9px 8px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	-webkit-mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
 }
 #tearStrip .tear-cap-r {
 	right: 0;
-	-webkit-mask: radial-gradient(9px 8px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-	mask: radial-gradient(9px 8px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	-webkit-mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
 }
 /* 缺口内侧的一圈淡阴影: 让缺口看起来是纸凹进去, 而不是单纯挖空 */
 #tearStrip::before,
@@ -527,9 +527,9 @@
 	position: absolute;
 	top: 1px;
 	bottom: 1px;
-	width: 9px;
+	width: 7px;
 	border-radius: 0 100% 100% 0 / 0 50% 50% 0;
-	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.45);
+	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.4);
 	pointer-events: none;
 }
 #tearStrip::before { left: 0; }

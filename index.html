@@ -402,11 +402,17 @@
 													.fb-enter-start { opacity: 0; transform: translateX(-50%) translateY(16px); }
 													.fb-leave { transition: opacity 0.15s ease-in, transform 0.15s ease-in; will-change: transform, opacity; }
 													.fb-leave-end { opacity: 0; transform: translateX(-50%) translateY(12px); }
-								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + 栏距底部距离 + 12px 留白,
-								   使最后一行作物能滚到悬浮栏上方而不被遮住; 悬浮栏参数一改, 这里自动跟随 */
-								.crop-list-tail { padding-bottom: calc(var(--fb-bottom) + var(--fb-btn) + var(--fb-pad) * 2 + 12px + env(safe-area-inset-bottom, 0px)); }
-				/* 页面末尾、备案区之后的占位高度 (与悬浮栏同高): 页面滚到底时备案区恰好停在悬浮栏上方 */
-				.floating-bar-clear { height: calc(var(--fb-bottom) + var(--fb-btn) + var(--fb-pad) * 2 + 8px + env(safe-area-inset-bottom, 0px)); }
+																/* ========== 标题区 / 备案区钉住 (上下滑动时始终可见) ==========
+								   两块都是滚动容器的直接子元素, 用 sticky 钉在容器上下沿; 页面轮廓至少撑到"容器高 - 备案区高"(.page-shell),
+								   内容再短备案区也贴在底边。两块的实际高度由 syncPinnedSizes() 写进 --site-header-h / --site-footer-h (px), 供三处使用:
+								     ① 计算页价格卡吸顶的 top = 标题区高 (不被标题区盖住)  ② 列表底边落在备案区顶面 (fitCropScrollArea)
+								     ③ 下方列表为悬浮栏预留的高度
+								   轮廓同时自带内容区底色(#fefef7, 与 .content-bg 相同): 内容不满一屏时(短列表/短计算页/搜索结果), 被最小高度撑出的那一段
+								   也铺满底色, 内容区与备案区之间不会露出页面底色 */
+								.page-shell { min-height: calc(100% - var(--site-footer-h, 38px)); background: #fefef7; }
+								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + (栏距底距离 - 备案区高, 负值按 0) + 12px 留白 ——
+								   列表底边落在钉住的备案区顶面上, 悬浮栏盖住列表底部这么多; 预留后最后一行作物能滚到悬浮栏上方 */
+								.crop-list-tail { padding-bottom: calc(var(--fb-btn) + var(--fb-pad) * 2 + max(var(--fb-bottom) - var(--site-footer-h, 38px), 0px) + 12px + env(safe-area-inset-bottom, 0px)); }
 
 				</style>
 <script>
@@ -779,11 +785,11 @@ div.content-bg { padding-top: 0.1rem; }
 </head>
 <body class="bg-gradient-to-br from-blue-100 to-indigo-100 font-sans antialiased overflow-hidden h-full p-1 sm:p-6">
 
-<div x-data="farmCalculator()" x-init="init()" class="max-w-[800px] w-full mx-auto relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar">
+<div x-data="farmCalculator()" x-init="init()" class="max-w-[800px] w-full mx-auto relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain no-scrollbar rounded-3xl">
 				<!-- 页面轮廓开始 -->
-				<div :style="exitHoldMinH ? { minHeight: exitHoldMinH } : {}" class="rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
+				<div :style="exitHoldMinH ? { minHeight: exitHoldMinH } : {}" class="page-shell rounded-3xl shadow-[0_25px_45px_rgba(0,0,0,0.2),0_0_0_1px_rgba(200,220,240,0.5)]">
 								<!-- 页面顶部标题区 -->
-								<div id="siteHeader" class="relative overflow-hidden rounded-t-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-1.5 px-5 text-center border-b border-white/20">
+								<div id="siteHeader" class="sticky top-0 z-40 overflow-hidden rounded-t-3xl bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-1.5 px-5 text-center border-b border-white/20">
 												<div class="absolute inset-0 overflow-hidden pointer-events-none">
 																<div class="star" style="width: 1.5px; height: 1.5px; top: 10%; left: 8%;"></div>
 																<div class="star" style="width: 2px; height: 2px; top: 20%; left: 85%;"></div>
@@ -883,8 +889,8 @@ div.content-bg { padding-top: 0.1rem; }
 																</div>
 												</div>
 
-												<!-- 固定栏: 选择作物后价格卡吸附视口顶部 (列表页时不吸顶; 内含作物列表与价格卡) -->
-												<div :class="selectedCropId !== null ? 'sticky top-0 z-30 bg-[#fefef7] pt-1.5' : ''">
+												<!-- 固定栏: 选择作物后价格卡吸附在钉住的标题区正下方 (top = 标题区高, 由 --site-header-h 提供); 列表页时不吸顶; 内含作物列表与价格卡 -->
+												<div :class="selectedCropId !== null ? 'sticky top-[var(--site-header-h,0px)] z-30 bg-[#fefef7] pt-1.5' : ''">
 												<div x-show="selectedCropId === null && listUiVisible" x-transition.opacity.duration.150ms class="mb-1.5 pb-0.5">
 																<div x-ref="cropScroll" class="no-scrollbar max-h-96 overflow-y-auto">
 																				<div x-show="!isStarView" class="sticky top-0 z-10 bg-[#fefef7] py-1 text-xs font-semibold uppercase tracking-wider text-indigo-500 mb-1.5 flex items-center justify-start gap-3">
@@ -903,7 +909,7 @@ div.content-bg { padding-top: 0.1rem; }
 																								<div x-show="selectedCategory !== 'cat_attack'" class="flex items-center gap-1 flex-shrink-0">
 																												<div class="relative" @click.outside="listModeOpen = false">
 																																<button type="button" @click="listModeOpen = !listModeOpen"
-																																				class="px-2.5 py-0.5 rounded-lg border border-blue-200 bg-white text-[0.65rem] text-indigo-600 outline-none focus:border-indigo-400 cursor-pointer flex items-center gap-0.5">
+																																				class="px-2.5 py-0.5 leading-[14px] rounded-lg border border-blue-200 bg-white text-[0.65rem] text-indigo-600 outline-none focus:border-indigo-400 cursor-pointer flex items-center gap-0.5">
 																																				<span x-text="{ default: '默认', value: '价值↓', valuePlus: '价值↓+' }[listMode] || '默认'"></span>
 																																				<span class="text-[0.55rem]" x-text="listModeOpen ? '▲' : '▼'"></span>
 																																</button>
@@ -1275,7 +1281,7 @@ div.content-bg { padding-top: 0.1rem; }
 								</div> <!-- 内容区域结束 -->
 				</div> <!-- 页面轮廓结束 -->
 
-				<div id="siteFooter" :style="footerHidden ? { zIndex: '-1', opacity: '0', transition: footerInstantHide ? 'none' : 'opacity 200ms ease-in' } : { opacity: '1', transition: 'opacity 300ms ease-out' }" class="relative z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
+				<div id="siteFooter" :style="footerHidden ? { zIndex: '-1', opacity: '0', transition: footerInstantHide ? 'none' : 'opacity 200ms ease-in' } : { opacity: '1', transition: 'opacity 300ms ease-out' }" class="sticky bottom-0 z-40 overflow-hidden bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900 py-3 px-7 text-center rounded-b-3xl w-full max-w-full">
 								<div class="absolute inset-0 overflow-hidden pointer-events-none">
 												<div class="star" style="width: 1.5px; height: 1.5px; top: 8%; left: 20%;"></div>
 												<div class="star" style="width: 2px; height: 2px; top: 18%; left: 70%;"></div>
@@ -1289,8 +1295,6 @@ div.content-bg { padding-top: 0.1rem; }
 								</div>
 				</div>
 
-				<!-- 悬浮栏等高的占位 (仅列表页): 使底部备案区能滚到悬浮栏上方而不被遮住, 高度随 --fb-* 变量自动变化 -->
-				<div x-show="selectedCropId === null && listUiVisible" class="floating-bar-clear" aria-hidden="true"></div>
 				<!-- 底部悬浮栏: 列表页的分类切换 —— 左: 星标(收藏作物 + 附加到星标的分类) / 中: 钱币(经济作物 cat_putong) / 右: 双刀(攻击作物 cat_attack);
 					 仅列表页显示(进入计算页隐藏, 返回时随列表一同出现)。位置/宽窄在样式表的 --fb-* 变量里调; 颜色为 indigo 系工具类, 随主题配色自动切换 -->
 				<div x-cloak x-show="selectedCropId === null && listUiVisible"
@@ -2295,7 +2299,7 @@ function farmCalculator() {
 																				if (!this.weightInput || !this.percentInput || !this.timeInput) this.showMaturity = false;
 																});
 												});
-												this.$nextTick(() => this.fitCropScrollArea());
+												this.$nextTick(() => { this.syncPinnedSizes(); this.fitCropScrollArea(); });   // 钉住的标题区/备案区先量高, 再按备案区顶面收紧列表
 												window.addEventListener('resize', () => {
 																this.fitCropScrollArea();
 																this.fitPriceText();
@@ -2524,15 +2528,33 @@ function farmCalculator() {
 												// 图片类型: 全局 GUOWANG_IMGS 路径数组, 行内 img 为索引, 为空/不填/越界时回退首个
 												return GUOWANG_IMGS[line?.img ?? 0] || GUOWANG_IMGS[0] || '';
 								},
-								fitCropScrollArea() {
-												// 作物选择区高度自适应: 精确填充到视口下沿(流星区上缘恰好位于折叠线, 仅滚动到底才可见), 最小 240px
-												const el = this.$refs.cropScroll;
-												if (!el) return;
-												const top = el.getBoundingClientRect().top;
-												const h = Math.max(window.innerHeight - top, 240);
-												el.style.maxHeight = h + 'px';
+								// 标题区/备案区钉住后的尺寸同步: 把两块的实际高度(精确到小数)写进滚动容器的 CSS 变量 --site-header-h / --site-footer-h,
+								// 供样式表使用: 页面轮廓的最小高度(= 容器高 - 备案区高)、计算页价格卡吸顶的 top(= 标题区高)、列表为悬浮栏预留的高度
+								syncPinnedSizes() {
+										const root = this._rootEl;   // x-data 根元素(滚动容器); this.$el 在点击链路中是触发按钮, 不可用
+										if (!root || !root.style.setProperty) return;
+										const head = document.getElementById('siteHeader');
+										const foot = root.children[1];   // #siteFooter (滚动容器的第 2 个子元素, holdPageHeight 同此取法)
+										if (head && head.getBoundingClientRect().height) root.style.setProperty('--site-header-h', head.getBoundingClientRect().height + 'px');
+										if (foot && foot.getBoundingClientRect().height) root.style.setProperty('--site-footer-h', foot.getBoundingClientRect().height + 'px');
 								},
-
+								// 作物选择区高度自适应: 列表底边精确落在钉住的备案区顶面 —— 列表态整页恰好一屏, 不出现页面整体滚动 (标题区/备案区也就不会被滑走); 最小 240px
+								fitCropScrollArea() {
+										const el = this.$refs.cropScroll;
+										if (!el) return;
+										const root = this._rootEl;   // 滚动容器
+										const foot = root && root.children[1];   // #siteFooter
+										el.style.maxHeight = '';   // 先解除旧限制, 按自然布局测量
+										const top = el.getBoundingClientRect().top;
+										const footTop = foot ? foot.getBoundingClientRect().top : window.innerHeight;
+										let h = Math.max(footTop - top, 240);
+										el.style.maxHeight = h + 'px';
+										if (root && h > 240 && root.scrollHeight > root.clientHeight) {
+										// 列表下方的外边距/内边距仍把页面撑出视口: 按溢出量再收一档 (列表到上限后, 页面高度随列表高度线性变化)
+										h = Math.max(h - (root.scrollHeight - root.clientHeight), 240);
+										el.style.maxHeight = h + 'px';
+										}
+								},
 								clearAllInputs() {
 												this.weightInput = '';
 												this.percentInput = '';
@@ -3731,6 +3753,7 @@ function farmCalculator() {
 									if (!id) return;
 									SiteThemes.activate(id);
 									this.siteThemeId = id;
+									this.$nextTick(() => { this.syncPinnedSizes(); this.fitCropScrollArea(); });   // 主题切换可能改变标题区/撕纸线的高度
 									this.sideMenuOpen = false;
 									this.showToast('已切换到' + id);
 								},

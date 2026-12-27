@@ -407,9 +407,10 @@
 								   内容再短备案区也贴在底边。两块的实际高度由 syncPinnedSizes() 写进 --site-header-h / --site-footer-h (px), 供三处使用:
 								     ① 计算页价格卡吸顶的 top = 标题区高 (不被标题区盖住)  ② 列表底边落在备案区顶面 (fitCropScrollArea)
 								     ③ 下方列表为悬浮栏预留的高度
-								   轮廓同时自带内容区底色(#fefef7, 与 .content-bg 相同): 内容不满一屏时(短列表/短计算页/搜索结果), 被最小高度撑出的那一段
-								   也铺满底色, 内容区与备案区之间不会露出页面底色 */
-								.page-shell { min-height: calc(100% - var(--site-footer-h, 38px)); background: #fefef7; }
+								   轮廓是纵向 flex 容器, 内容区(.content-bg)用 flex:1 吃掉多余高度: 内容不满一屏时(短列表/短计算页/搜索结果), 内容区自己撑到备案区顶;
+								   不靠给轮廓上底色 —— 轮廓必须保持透明, 圣蛋主题撕纸线两端的凹口(靠"那里什么都没画"透出页面底色)才是透明的 */
+								.page-shell { display: flex; flex-direction: column; min-height: calc(100% - var(--site-footer-h, 38px)); }
+								.page-shell > .content-bg { flex: 1 0 auto; }   /* 只长不缩: 内容更高时仍按内容把页面撑开 */
 								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + (栏距底距离 - 备案区高, 负值按 0) + 12px 留白 ——
 								   列表底边落在钉住的备案区顶面上, 悬浮栏盖住列表底部这么多; 预留后最后一行作物能滚到悬浮栏上方 */
 								.crop-list-tail { padding-bottom: calc(var(--fb-btn) + var(--fb-pad) * 2 + max(var(--fb-bottom) - var(--site-footer-h, 38px), 0px) + 12px + env(safe-area-inset-bottom, 0px)); }
@@ -511,13 +512,13 @@
 }
 #tearStrip .tear-cap-l {
 	left: 0;
-	-webkit-mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-	mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	-webkit-mask: radial-gradient(9px 8px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(9px 8px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
 }
 #tearStrip .tear-cap-r {
 	right: 0;
-	-webkit-mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-	mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	-webkit-mask: radial-gradient(9px 8px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(9px 8px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
 }
 /* 缺口内侧的一圈淡阴影: 让缺口看起来是纸凹进去, 而不是单纯挖空 */
 #tearStrip::before,
@@ -526,9 +527,9 @@
 	position: absolute;
 	top: 1px;
 	bottom: 1px;
-	width: 7px;
+	width: 9px;
 	border-radius: 0 100% 100% 0 / 0 50% 50% 0;
-	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.35);
+	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.45);
 	pointer-events: none;
 }
 #tearStrip::before { left: 0; }

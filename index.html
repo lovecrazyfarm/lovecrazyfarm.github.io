@@ -529,7 +529,7 @@
 	bottom: 1px;
 	width: 7px;
 	border-radius: 0 100% 100% 0 / 0 50% 50% 0;
-	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.4);
+	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.35);
 	pointer-events: none;
 }
 #tearStrip::before { left: 0; }
@@ -2541,20 +2541,30 @@ function farmCalculator() {
 								},
 								// 作物选择区高度自适应: 列表底边精确落在钉住的备案区顶面 —— 列表态整页恰好一屏, 不出现页面整体滚动 (标题区/备案区也就不会被滑走); 最小 240px
 								fitCropScrollArea() {
-										const el = this.$refs.cropScroll;
-										if (!el) return;
-										const root = this._rootEl;   // 滚动容器
-										const foot = root && root.children[1];   // #siteFooter
-										el.style.maxHeight = '';   // 先解除旧限制, 按自然布局测量
-										const top = el.getBoundingClientRect().top;
-										const footTop = foot ? foot.getBoundingClientRect().top : window.innerHeight;
-										let h = Math.max(footTop - top, 240);
+									const el = this.$refs.cropScroll;
+									if (!el || !el.getClientRects().length) return;   // 列表不可见(计算页/隐藏中)不测量: display:none 下 rect 全为 0, 量出的高度是废值
+									const root = this._rootEl;   // 滚动容器
+									const foot = root && root.children[1];   // #siteFooter
+									el.style.maxHeight = '';   // 先解除旧限制, 按自然布局测量
+									const top = el.getBoundingClientRect().top;
+									const footTop = foot ? foot.getBoundingClientRect().top : window.innerHeight;
+									let h = Math.max(footTop - top, 240);
+									el.style.maxHeight = h + 'px';   // 先落位: 溢出修正的读数必须在新高度生效后进行 —— 清空内联后容器会回落到 max-h-96(384px), 那时读不到真实溢出
+									// 计算抽屉(.calc-drawer)离场过渡期间仍占文档流(高度不变, 仅 transform 位移): 这时"页面溢出量"里
+									// 混着抽屉数百 px 的高度, 照扣会把列表压到 240px 下限 —— "返回后列表只显示一半"的偶发 bug 根因。
+									// 抽屉还在流里 → 跳过溢出修正, 稍后重测(届时抽屉已 display:none, 溢出量干净)
+									const drawerInFlow = Array.from(document.querySelectorAll('.calc-drawer')).some(el => el.getClientRects().length > 0);
+									if (!drawerInFlow && root && h > 240 && root.scrollHeight > root.clientHeight) {
+										// 列表下方的边距把页面撑出视口: 按溢出量收一档。修正量封顶 120px —— 真实边距溢出实测仅 24~32px,
+										// 更大的溢出只可能来自过渡中的临时内容, 不予采纳 (双保险, 防时序异常再压垮列表)
+										const over = Math.min(root.scrollHeight - root.clientHeight, 120);
+										h = Math.max(h - over, 240);
 										el.style.maxHeight = h + 'px';
-										if (root && h > 240 && root.scrollHeight > root.clientHeight) {
-										// 列表下方的外边距/内边距仍把页面撑出视口: 按溢出量再收一档 (列表到上限后, 页面高度随列表高度线性变化)
-										h = Math.max(h - (root.scrollHeight - root.clientHeight), 240);
-										el.style.maxHeight = h + 'px';
-										}
+									}
+									if (drawerInFlow) {
+										clearTimeout(this._fitRetryTimer);
+										this._fitRetryTimer = setTimeout(() => this.fitCropScrollArea(), 340);   // 重测直至抽屉真正离场 (抽屉离场后不再续期, 自愈自停)
+									}
 								},
 								clearAllInputs() {
 												this.weightInput = '';

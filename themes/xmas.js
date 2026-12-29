@@ -5,7 +5,7 @@
    · 新增别的主题: 复制本文件与 xmas.css 各一份改名, 改 THEME_ID / THEME_CLASS / 配色与装饰图形, 再在 index.html 的主题引用区照抄两行
    · 改过本文件后, 把 index.html 里引用的 ?v= 版本号加一, 避免老访客的浏览器沿用缓存里的旧文件 */
 (function () {
-	var THEME_ID = '雪落松绿：圣蛋礼物卡';     // ← 主题 id: 左侧菜单"切换主题"下拉里显示的名字, 访客的选择按它保存
+	var THEME_ID = '圣蛋礼物卡';     // ← 主题 id: 左侧菜单"切换主题"下拉里显示的名字, 访客的选择按它保存
 	var THEME_CLASS = 'theme-xmas';    // ← 启用时挂到 <html> 上的主题类, 与 xmas.css 里的选择器对应
 	if (!window.SiteThemes) return;    // 页面的主题管理器不存在时不启用
 

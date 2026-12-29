@@ -11,8 +11,8 @@
 				<script src="data.js" defer></script>
 				<script src="modals.js" defer></script>
 
-				<script src="tailwind-3.4.17.min.js"></script>
-				<script src="alpine-3.17.5.min.js" defer></script>
+				<script src="vendor/tailwind-3.4.17.min.js"></script>
+				<script src="vendor/alpine-3.17.6.min.js" defer></script>
 
 				<script>
 								var _hmt = _hmt || [];
@@ -453,7 +453,7 @@
 								   ◆ 可调参数集中在下面 html.night 的变量里; 其后的覆盖规则按"类名"命中 (bg-white / text-gray-700 ...), 所以 modals.js 等动态插入的
 									 内容里用到同样的类名也会一起变深色。白天模式 (不挂 night 类) 时这些规则全不生效 */
 								/* 主题色的"黑夜档": 700 档文字 → 靛蓝 200, 600/500 档 → 300, 400 档 → 400 (原图标色); --ac-rgb = 500 档的三元组, 用来调半透明底/边。
-   ◆ 节日主题在自己的样式块里改写这组变量; 新增主题时照做即可, 不写则沿用这里的靛蓝 */
+   ◆ 各主题在自己的 themes/<主题>.css 里改写这组变量 (见各主题文件开头), 不写则沿用这里的靛蓝 */
 								:root { --ac-rgb: 99 102 241; --ac-t700: #c7d2fe; --ac-t600: #a5b4fc; --ac-t500: #a5b4fc; --ac-t400: #818cf8; }
 								html.night {
 									--n-bg: #111a2b;           /* 内容区底色 (.content-bg / bg-[#fefef7]) */
@@ -471,7 +471,7 @@
 									--n-t300: #64748b;          /*      300 档 */
 									color-scheme: dark;         /* 表单控件/滚动条按深色绘制 (输入框默认字色随之变浅) */
 								}
-								html.night body { background-image: linear-gradient(to bottom right, #1b2438, #101827); color: var(--n-t700); }   /* 页面外底 (深蓝夜色; 节日主题在自己的样式块里另定) */
+								html.night body { background-image: linear-gradient(to bottom right, #1b2438, #101827); color: var(--n-t700); }   /* 页面外底 (深蓝夜色; 各主题可在自己的主题文件里另定) */
 								html.night .content-bg, html.night .bg-\[\#fefef7\] { background-color: var(--n-bg); }   /* 内容区 / 吸顶的价格卡与列表标题行底色 */
 								html.night .page-shell { box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08); }   /* 页面轮廓投影与描边 */
 								/* 面板: bg-white 全系 (含透明度变体) 与悬停 */
@@ -564,8 +564,9 @@
 				</style>
 <script>
 	// ==================== 主题管理 ====================
-	// 每个主题用一个 id 标识 (侧滑菜单里显示为 "<id>主题"), 并登记自己的 enter(启用) / leave(停用) 处理;
-	// "经典主题"为内置的默认主题, 不需要任何处理。访客切换主题的选择保存在本地, 下次打开沿用。
+	// "经典主题"是内置主题, 不需要任何文件; 其他主题各用一对外部文件 (themes/<名字>.css + .js, 见下方"主题文件"一段的引用), 由各主题的脚本向这里登记:
+	//   { id: 主题 id (左侧菜单"切换主题"下拉里显示的名字, 访客的选择按它保存在本地), palette: 可选的调色板, enter / leave: 启用 / 停用处理 }
+	// 启停主题时, 管理器负责把主题的 palette 并入 Tailwind 配色 (主题文件不必自己处理), 停用时自动还原。
 	var SiteThemes = {
 		storageKey: 'farmSiteTheme',
 		current: '经典主题',
@@ -578,17 +579,48 @@
 			}
 			return this.list[0];
 		},
-		// 切换到指定主题: 先停用其他主题, 再启用目标主题
+		// 切换到指定主题: 先停用其他主题 (含其配色), 再启用目标主题; 返回是否切换成功 (id 没有登记过则什么都不动)
 		set: function (id) {
 			var theme = null, i, t;
 			for (i = 0; i < this.list.length; i++) if (this.list[i].id === id) theme = this.list[i];
-			if (!theme) return;
+			if (!theme) return false;
 			for (i = 0; i < this.list.length; i++) {
 				t = this.list[i];
 				if (t !== theme && t.leave) t.leave();
 			}
+			this._restorePalette();                                   // 上一个主题的配色先还原
 			if (theme.enter) theme.enter();
 			this.current = theme.id;
+			if (theme.palette) this._applyPalette(theme.palette);     // 再并入目标主题的配色
+			return true;
+		},
+		// ---- 主题色: palette = { 调色板名: { 50…900: '#hex' } } (如 { indigo: {...}, blue: {...} }), 并入 tailwind.config 的配色, 只在主题启用期间生效 ----
+		_timer: null, _own: null, _applied: false,
+		_setColors: function (colors) {
+			var cfg = window.tailwind.config || {};
+			var theme = cfg.theme || {}, ext = theme.extend || {};
+			window.tailwind.config = Object.assign({}, cfg, { theme: Object.assign({}, theme, { extend: Object.assign({}, ext, { colors: colors }) }) });
+		},
+		_applyPalette: function (palette) {
+			var self = this, tries = 0;
+			var apply = function () {
+				if (!window.tailwind) return false;
+				var ext = (window.tailwind.config && window.tailwind.config.theme && window.tailwind.config.theme.extend) || {};
+				if (!self._applied) self._own = ext.colors || {};    // 记下站点自己的颜色配置, 供还原
+				self._setColors(Object.assign({}, self._own, palette));
+				self._applied = true;
+				return true;
+			};
+			if (apply()) return;
+			this._timer = setInterval(function () {               // Tailwind 尚未就绪: 稍后重试 (最多约 2 秒)
+				if (apply() || ++tries > 40) { clearInterval(self._timer); self._timer = null; }
+			}, 50);
+		},
+		_restorePalette: function () {
+			if (this._timer) { clearInterval(this._timer); this._timer = null; }
+			if (!this._applied || !window.tailwind) return;
+			this._setColors(Object.assign({}, this._own));       // 换回站点自己的颜色配置
+			this._applied = false;
 		},
 		// 页面打开时确定初始主题: 有保存过的选择则沿用, 否则使用默认主题 (不写入保存)
 		init: function (defaultId) {
@@ -600,8 +632,7 @@
 		// 访客主动切换: 应用并保存选择
 		activate: function (id) {
 			if (id === this.current) return;
-			this.set(id);
-			try { localStorage.setItem(this.storageKey, id); } catch (e) {}
+			if (this.set(id)) { try { localStorage.setItem(this.storageKey, id); } catch (e) {} }   // 没有登记过的 id: 不切换也不保存
 		}
 	};
 </script>
@@ -646,350 +677,22 @@
 		return pref;
 	})();
 </script>
-<!-- ==================== 【节日主题背景 · 圣蛋】整块开始 ====================
-	· 作用范围: ①「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
-	            ②全站主题色 (价格、圆圈问号、各子标题、按钮、输入框等靛蓝系配色 → 圣诞松绿系)。
-	            标题文字、备案文字/图标、流星全部原样保留
-	· 切换主题: 左侧滑出菜单"显示偏好"区的"切换主题"下拉可在各主题之间切换, 访客的选择保存在其本地
-	· 恢复默认 (星空背景 + 原靛蓝主题色):
-	  - 只让没切换过主题的访客默认看到经典主题: 把下方脚本里的 XMAS_ON 改成 false
-	    (已在菜单里选过"圣诞主题"的访客仍沿用其保存的选择)
-	  - 让所有访客都恢复经典主题: 把从「整块开始」到「整块结束」之间的全部内容删除 (页面其余部分不依赖本块)
-	· 新增别的主题: 复制本块, 改 <style> 的 id、脚本里的 THEME_ID (即菜单里显示的主题 id) 以及配色与装饰图形 -->
-<style id="theme-xmas">
-	/* 1) 底色: 青蓝→松绿的夜色, 左下/右下两团糖果粉红光, 顶部奶油金与薄荷光 (覆盖原靛蓝/紫渐变) */
-	#siteHeader,
-	#siteFooter {
-		background-image:
-			radial-gradient(ellipse 44% 150% at 0% 100%, rgba(244, 114, 128, 0.40), rgba(244, 114, 128, 0) 70%),
-			radial-gradient(ellipse 44% 150% at 100% 100%, rgba(244, 114, 128, 0.40), rgba(244, 114, 128, 0) 70%),
-			radial-gradient(ellipse 34% 170% at 50% -10%, rgba(253, 224, 71, 0.20), rgba(253, 224, 71, 0) 70%),
-			radial-gradient(ellipse 26% 170% at 22% 0%, rgba(153, 246, 228, 0.16), rgba(153, 246, 228, 0) 70%),
-			linear-gradient(165deg, #0f4c5c 0%, #0f5e57 45%, #14654b 100%);
-		border-color: rgba(255, 255, 255, 0.3);
-	}
-/* 标题区与功能区的衔接处: 经典主题在此是 border-b border-white/20 的一条亮边, 本主题改成"撕纸线" ——
-   这条边线改成纸色 (与功能区底色相同, 看不出来), 紧挨其下的 #tearStrip (页面里的一小条占位) 画出一排浅色短线,
-   左右两端留出半椭圆的透明缺口, 整体像一张可以沿着线撕下来的纸券。
-   ◆ 可调参数: 短线的颜色 (#d8d1bd, 越接近 #fefef7 越浅) / 段长与间隔 (6px、11px) / 纸带高度 (14px) /
-              缺口大小 (7px 6px = 向内 7px、上下各 6px) / 缺口阴影浓度 (0.35) */
-#siteHeader { border-bottom-color: #fefef7; }
-#tearStrip {
-	display: block;
-	position: relative;
-	height: 14px;
-	overflow: hidden;
-	/* 纸面只铺中间一段 (左右各留 20px, 由下面的 .tear-cap 盖纸并挖出缺口), 上面再叠一排短线:
-	   短线高 2px, 每段 6px、间隔 5px */
-	background-image:
-		repeating-linear-gradient(90deg, #d8d1bd 0 6px, rgba(0, 0, 0, 0) 6px 11px),
-		linear-gradient(#fefef7, #fefef7);
-	background-size: calc(100% - 20px) 2px, calc(100% - 20px) 100%;
-	background-position: 10px center, 10px 0;
-	background-repeat: no-repeat, no-repeat;
-}
-/* 两端纸边: 各盖一小块纸片, 并在页面边缘挖掉一个半椭圆, 透出页面底色 = 纸张凹进去的缺口 */
-#tearStrip .tear-cap {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	width: 10px;
-	background: #fefef7;
-}
-#tearStrip .tear-cap-l {
-	left: 0;
-	-webkit-mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-	mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-}
-#tearStrip .tear-cap-r {
-	right: 0;
-	-webkit-mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-	mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
-}
-/* 缺口内侧的一圈淡阴影: 让缺口看起来是纸凹进去, 而不是单纯挖空 */
-#tearStrip::before,
-#tearStrip::after {
-	content: '';
-	position: absolute;
-	top: 1px;
-	bottom: 1px;
-	width: 7px;
-	border-radius: 0 100% 100% 0 / 0 50% 50% 0;
-	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.35);
-	pointer-events: none;
-}
-#tearStrip::before { left: 0; }
-#tearStrip::after { right: 0; transform: scaleX(-1); }
-/* 页面外的填充色 (只在本主题生效) */
-body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #d7f3e6, #b2e7d1); }
-/* 顶部按钮行与撕纸线的间距: 收紧功能区顶边内距 (原为 16px, 电脑端 24px); 经典主题不受影响, 仍用原间距。
-   ◆ 可调: 数值越小按钮越贴近撕纸线 —— 0 = 直接贴住纸带, 0.25rem = 4px, 0.5rem = 8px;
-     原值 1rem = 16px (手机) / 1.5rem = 24px (电脑)。计算页的价格卡同用这处内距, 会一并上移 */
-div.content-bg { padding-top: 0.1rem; }
-/* 黑夜模式适配 (左侧菜单底部"白天/黑夜"开关; <html> 带 night 类时生效, 白天模式不受影响):
-   页面外底换成深松绿夜色; 撕纸线与两端纸边换成深色纸 —— 缺口处仍然什么都没画, 透出的是深色页面外底 (保持"透明"); 价格文字换更亮的金 */
-html.night body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #0e2a24, #0a1d19); }
-html.night #siteHeader { border-bottom-color: var(--n-bg); }
-html.night #tearStrip { background-image: repeating-linear-gradient(90deg, #3f5550 0 6px, rgba(0, 0, 0, 0) 6px 11px), linear-gradient(var(--n-bg), var(--n-bg)); }
-html.night #tearStrip .tear-cap { background: var(--n-bg); }
-html.night #priceText { color: #fbbf24; }
-
-	/* 2) 标题区主角: 左边笑脸圣诞树 + 右边小雪人。手机到电脑都显示, 尺寸随屏宽缩放 (手机上小而完整) */
-	#siteHeader::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 84'%3E %3Crect x='27' y='72' width='10' height='10' rx='3.5' fill='%23b07a4a'/%3E %3Cpath d='M32 40 Q38 40 44 50 L58 68 Q62 75 55 75 L9 75 Q2 75 6 68 L20 50 Q26 40 32 40 Z' fill='%232f9a66'/%3E %3Cpath d='M32 24 Q37 24 42 33 L53 51 Q57 58 50 58 L14 58 Q7 58 11 51 L22 33 Q27 24 32 24 Z' fill='%233bb075'/%3E %3Cpath d='M32 10 Q36 10 40 17 L49 33 Q53 40 46 40 L18 40 Q11 40 15 33 L24 17 Q28 10 32 10 Z' fill='%234cc484'/%3E %3Cpath d='M19 21 Q25 12 32 11.5 Q39 12 44.5 21' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E %3Cpath d='M14 35 Q22 25 32 24.5 Q42 25 50 35' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round'/%3E %3Cpath d='M9 51 Q19 41 32 40.5 Q45 41 55 51' fill='none' stroke='%23ffffff' stroke-width='3.8' stroke-linecap='round'/%3E %3Cpolygon points='32,0 38.28,4.56 35.88,11.94 28.12,11.94 25.72,4.56' fill='%23ffd45e'/%3E %3Cpolygon points='32,3 34.6,4.9 35.6,8 33.4,10.2 30.6,10.2 28.4,8 29.4,4.9' fill='%23ffe9a3'/%3E %3Ccircle cx='26' cy='31' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='38' cy='31' r='2.4' fill='%23ffd45e'/%3E %3Ccircle cx='18' cy='48' r='2.4' fill='%23ffd45e'/%3E%3Ccircle cx='32' cy='45' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='46' cy='48' r='2.4' fill='%23a7f3d0'/%3E %3Ccircle cx='12' cy='67' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='52' cy='67' r='2.4' fill='%23ffd45e'/%3E %3Ccircle cx='25' cy='63' r='1.7' fill='%232b2b2b'/%3E%3Ccircle cx='39' cy='63' r='1.7' fill='%232b2b2b'/%3E %3Cpath d='M28.5 67.5 Q32 70.5 35.5 67.5' fill='none' stroke='%232b2b2b' stroke-width='1.5' stroke-linecap='round'/%3E %3Cellipse cx='20.5' cy='66.5' rx='3' ry='1.8' fill='%23ff9fb2' opacity='0.85'/%3E%3Cellipse cx='43.5' cy='66.5' rx='3' ry='1.8' fill='%23ff9fb2' opacity='0.85'/%3E %3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 66'%3E %3Cellipse cx='28' cy='63.5' rx='15' ry='2.4' fill='rgba(0,0,0,0.18)'/%3E %3Cpath d='M13.5 45 L4 38 M8.5 41.5 L4.5 43 M42.5 45 L52 38 M47.5 41.5 L51.5 43' fill='none' stroke='%23a9764a' stroke-width='2' stroke-linecap='round'/%3E %3Ccircle cx='28' cy='47' r='15.5' fill='%23ffffff'/%3E %3Ccircle cx='28' cy='24' r='12.5' fill='%23ffffff'/%3E %3Cpath d='M34 36 L38.5 36 L37.5 47.5 L33 46.5 Z' fill='%23ff6b7a'/%3E %3Crect x='17' y='33.5' width='22' height='5.5' rx='2.75' fill='%23ff6b7a'/%3E %3Cpath d='M34.6 38.5 L38 39.2 M34.2 42 L37.7 42.7' stroke='%23ffd1d6' stroke-width='1.4' stroke-linecap='round'/%3E %3Cpath d='M17.5 15 Q22 2 34 3 Q42 4 45 11 Q46 14 43 15 Q36 11 31 13 Q23 16 17.5 15 Z' fill='%23ff5d6c'/%3E %3Crect x='15' y='12.5' width='29' height='6' rx='3' fill='%23ffffff'/%3E %3Ccircle cx='44.5' cy='8.5' r='3.6' fill='%23ffffff'/%3E %3Ccircle cx='23.5' cy='23.5' r='1.5' fill='%232b2b2b'/%3E%3Ccircle cx='32.5' cy='23.5' r='1.5' fill='%232b2b2b'/%3E %3Cpath d='M25.8 25.5 L30.2 25.5 L28 29.5 Z' fill='%23fb923c'/%3E %3Cpath d='M24 31 Q28 33.6 32 31' fill='none' stroke='%232b2b2b' stroke-width='1.3' stroke-linecap='round'/%3E %3Cellipse cx='19.5' cy='27.5' rx='2.6' ry='1.6' fill='%23ff9fb2' opacity='0.85'/%3E%3Cellipse cx='36.5' cy='27.5' rx='2.6' ry='1.6' fill='%23ff9fb2' opacity='0.85'/%3E %3Ccircle cx='28' cy='45' r='1.4' fill='%232b2b2b'/%3E%3Ccircle cx='28' cy='51' r='1.4' fill='%232b2b2b'/%3E %3C/svg%3E");
-		background-repeat: no-repeat;
-		background-position: left clamp(3px, 1vw, 18px) bottom 1px, right clamp(3px, 1vw, 18px) bottom 2px;
-		background-size: auto clamp(30px, 8.6vw, 60px), auto clamp(28px, 8vw, 57px);
-		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
-	}
-
-	/* 4) 雪堆边: 标题区下沿一层白雪堆。三种大小的雪团用不同间距错落叠加, 避免规则重复感 */
-	#siteHeader::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: -1px;
-		height: 12px;
-		pointer-events: none;
-		background-image:
-			radial-gradient(circle at 13px 13px, #ffffff 9.5px, rgba(255, 255, 255, 0) 10px),
-			radial-gradient(circle at 9px 14px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px),
-			radial-gradient(circle at 4px 15px, #ffffff 7px, rgba(255, 255, 255, 0) 7.5px);
-		background-size: 29px 12px, 19px 12px, 13px 12px;
-		background-position: 0 0, 7px 0, 3px 0;
-		background-repeat: repeat-x;
-		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));   /* 雪堆投影: 用背景青蓝灰, 保持不变 */
-	}
-
-	/* 6) 主题色 (松绿系): 页面上所有 indigo、blue 系工具类 (含 hover、focus 变体) 由脚本改写 Tailwind 调色板换色;
-	   这里覆盖主样式、内联 SVG 里写死的靛蓝色值 */
-	/* ◆ 主题色配置: 绝大多数文字颜色走脚本里的 PALETTE(见下方脚本注释速查);
-	   这几个变量只管样式表里写死的地方 —— 600=图标/描边/勾选框等点缀, 700=卡片数值/文字阴影 */
-	:root { --xa-50: #effaf4; --xa-100: #d7f3e6; --xa-200: #b2e7d1; --xa-600: #0a6b52; --xa-700: #08503d; }
-	/* 黑夜模式下的主题色档位 (与上方脚本 PALETTE 一致: 文字取 200/300/400 浅档, --ac-rgb = 500 档三元组), 只在 <html> 带 night 类时被用到 */
-	:root { --ac-rgb: 14 125 95; --ac-t700: #b2e7d1; --ac-t600: #84d8ba; --ac-t500: #84d8ba; --ac-t400: #4fc39d; }
-	.weight-input::placeholder { color: #7cc9a9; }   /* 占位提示字: 比正文浅两档, 太浅时加深(往 #7cc9a9 方向) */
-	.horizontal-input-group label { color: var(--xa-600); }
-	.star-filled { color: var(--xa-700); }
-	.combat-card { border-color: var(--xa-200); }
-	.combat-card-head { background-image: linear-gradient(135deg, var(--xa-600), #12806a); }
-	.combat-card-body { color: var(--xa-700); }
-	.combat-detail-pop { border-color: var(--xa-200); }
-	.price-card-3d {
-		border-color: var(--xa-200);
-		box-shadow: 0 3px 0 0 var(--xa-200), 0 2px 6px rgba(10, 107, 82, 0.08), 0 8px 18px rgba(10, 107, 82, 0.16);
-	}
-	.attack-gauge-dot { background: var(--xa-600); }
-	.attack-gauge-track.gauge-idle { background: repeating-linear-gradient(-45deg, var(--xa-200) 0 5px, var(--xa-50) 5px 10px); }
-	.btn-outline { border-color: rgba(10, 107, 82, 0.35) !important; }
-	.btn-outline:hover { border-color: rgba(10, 107, 82, 0.65) !important; }
-	.btn-outline.border-indigo-100 { border-color: var(--xa-100) !important; }
-	/* 圆圈问号: 内联 SVG 的描边与问号点 */
-	.input-hint-q circle[stroke], .input-hint-q path[stroke] { stroke: var(--xa-600); }
-	.input-hint-q circle[fill] { fill: var(--xa-600); }
-	/* 勾选框的"勾": 原生控件, 用 accent-color 指定选中色 */
-	input[type="checkbox"] { accent-color: var(--xa-600); }
-	/* 列表滚动条 (原为淡蓝) → 淡绿 */
-	.scroll-content::-webkit-scrollbar-track { background: #e3f4ec; }
-	.scroll-content::-webkit-scrollbar-thumb { background: #7ab89e; }
-	/* 攻击卡标题文字的靛蓝阴影 → 深绿阴影 (透明白字在深绿渐变上, 阴影加深到 0.45 增强立体感) */
-	.combat-head-scale { text-shadow: 0 1px 2px rgba(8, 80, 61, 0.45); }
-	/* 突变闪现高亮的靛蓝光晕 → 松绿光晕 (同名关键帧, 后定义者生效; 关闭主题后自动用回原定义) */
-	@keyframes tagFlash {
-		0% { box-shadow: 0 0 0 2px rgba(10, 107, 82, 0.95), 0 0 14px 2px rgba(10, 107, 82, 0.70), 0 2px 6px rgba(0, 0, 0, 0.20); }
-		60% { box-shadow: 0 0 0 2px rgba(10, 107, 82, 0.80), 0 0 10px 1px rgba(10, 107, 82, 0.45), 0 2px 5px rgba(0, 0, 0, 0.15); }
-		100% { box-shadow: 0 0 0 0 rgba(10, 107, 82, 0), 0 0 0 0 rgba(10, 107, 82, 0), 0 0 0 rgba(0, 0, 0, 0); }
-	}
-	/* 价格: 配合金色果实币图标, 改用暖金色 */
-	#priceText { color: #b45309; }
-
-	/* 7) 飘雪: 雪花由下方脚本逐片随机生成 (大小/速度/透明度/起点/摇摆/漂移各不相同), 这里只定义运动方式。
-	   外层负责下落 (含少量整体横向漂移), 内层负责左右摇摆; xc 为少量缓慢旋转的大雪花晶片 */
-	.xf {
-		position: absolute;
-		top: -16px;
-		left: var(--x);
-		width: var(--s);
-		height: var(--s);
-		opacity: 0;
-		/* 下落 + 摇摆合在同一个元素上: 分别动 transform 与 translate (都是只走合成器的属性), 每片雪花只占一个合成层 ——
-		   比原先"外层下落、内层摇摆"的嵌套写法少一半图层, 观感相同 */
-		animation: xmasFall var(--d) linear var(--dl) infinite, xmasSway var(--sw) ease-in-out var(--sdl) infinite alternate;
-	}
-	.xf > i {
-		display: block;
-		width: 100%;
-		height: 100%;
-		border-radius: 50%;
-		background: radial-gradient(circle, #ffffff 52%, rgba(255, 255, 255, 0) 74%);
-	}
-	.xf.xc { animation-name: xmasFall; }   /* 雪花晶片不摇摆 (改为自转, 见下), 只保留下落 */
-	.xf.xc > i {
-		border-radius: 0;
-		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E %3Cg stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'%3E %3Cpath d='M12 2v20M3.4 7l17.2 10M3.4 17L20.6 7'/%3E %3Cpath d='M9.2 4.2 12 7l2.8-2.8M9.2 19.8 12 17l2.8 2.8M3.3 11.2l3.8-1 1-3.8M17 17.6l-1-3.8 3.8-1M3.3 12.8l3.8 1 1 3.8M17 6.4l-1 3.8 3.8 1'/%3E %3C/g%3E%3C/svg%3E") center / contain no-repeat;
-		animation: xmasSpin var(--sw) linear var(--sdl) infinite;
-	}
-	@keyframes xmasFall {
-		0% { transform: translate3d(0, 0, 0); opacity: 0; }
-		7% { opacity: var(--o); }
-		93% { opacity: var(--o); }
-		100% { transform: translate3d(var(--g), var(--h), 0); opacity: 0; }
-	}
-	@keyframes xmasSway {
-		from { translate: calc(-1 * var(--dx)) 0; }   /* translate 属性 (与下落的 transform 互不覆盖) */
-		to { translate: var(--dx) 0; }
-	}
-	@keyframes xmasSpin {
-		to { transform: rotate(360deg); }
-	}
-</style>
+<!-- ==================== 主题文件 (外置: 一个主题 = themes/ 下一对 <名字>.css + <名字>.js) ====================
+     · 主题管理器 SiteThemes 在上方; 各主题文件向它登记 (id / 调色板 / 启停处理), 样式规则都挂在自己的主题类上, 文件常驻也不影响其他主题
+     · 切换主题: 左侧滑出菜单"显示偏好"区的"切换主题"下拉, 访客的选择保存在其本地
+     · 没保存过选择的访客默认看到哪个主题: 改最下面 SITE_DEFAULT_THEME 的值 (须是已登记的主题 id; '经典主题' = 经典星空主题, 不需要文件)
+     · 彻底移除某主题: 删掉它的两行引用与 themes/ 里对应的两个文件
+     · 新增别的主题: 复制 themes/ 里一对 .css / .js 改名, 改脚本里的 THEME_ID / THEME_CLASS 与样式里的主题类名、配色和装饰, 再照抄下面两行引用 (CSS 在前)
+     · 改过主题文件后, 把引用里的 ?v= 版本号加一, 否则老访客的浏览器可能沿用缓存里的旧文件 -->
+<link rel="stylesheet" href="themes/xmas.css?v=1">
+<link rel="stylesheet" href="themes/y2k.css?v=1">
+<script src="themes/xmas.js?v=1"></script>
+<script src="themes/y2k.js?v=1"></script>
 <script>
-	(function () {
-		var THEME_ID = '雪花飘飘：圣蛋';                                  // ← 主题 id: 雪花飘飘：圣蛋"
-		var XMAS_ON = true;                                     // ← 是否作为默认主题 (没切换过主题的访客默认看到的效果); 改成 false 则默认为经典主题
-		var el = document.getElementById('theme-xmas');         // ← 与上方 <style id="theme-xmas"> 对应
-		if (!window.SiteThemes) return;                         // 页面的主题管理器不存在时不启用
-
-		// ---- 主题色: 把 Tailwind 的 indigo / blue 调色板改写为圣诞松绿系; 停用主题时还原 ----
-		// ◆ 调色板速查 (数字越大越深)。全站文字主要用 500(浅) 600(中) 700(深) 三档, 背景用 50-200, 高亮底用 500/600:
-		//   50  极浅底  #effaf4   (浅色面板/输入框底)
-		//   100 浅底    #d7f3e6   (悬停底/描边浅)
-		//   200 描边浅  #b2e7d1   (卡片描边/数轴线)
-		//   300 描边中  #84d8ba   (输入框边/勾选框边)
-		//   400 点缀亮  #4fc39d   (较少使用)
-		//   500 文字浅/按钮亮  #0e7d5f  (子标题/图标/提示字, 白底对比度≈5.0)
-		//   600 文字中/按钮底  #0a6b52  (主文字/按钮底, 白底对比度≈6.4, 上放白字≈6.5)
-		//   700 文字深  #08503d  (加粗正文/卡片数值, 白底对比度≈9.3)
-		//   800 深底    #11574a
-		//   900 最深    #134a40
-		// 调节方法: 文字觉得刺眼→把 500/600/700 的十六进制值再往深调(数值更大);
-		//           觉得灰暗→往浅调。各档之间保持明显的深浅差即可, 不必拘泥于现在的梯度。
-		var PALETTE = { 50: '#effaf4', 100: '#d7f3e6', 200: '#b2e7d1', 300: '#84d8ba', 400: '#4fc39d', 500: '#0e7d5f', 600: '#0a6b52', 700: '#08503d', 800: '#11574a', 900: '#134a40' };
-		var paletteTimer = null, paletteApplied = false, ownColors = null;
-		var setColors = function (colors) {
-			var cfg = window.tailwind.config || {};
-			var theme = cfg.theme || {}, ext = theme.extend || {};
-			window.tailwind.config = Object.assign({}, cfg, { theme: Object.assign({}, theme, { extend: Object.assign({}, ext, { colors: colors }) }) });
-		};
-		var applyPalette = function () {
-			if (!window.tailwind) return false;
-			var ext = (window.tailwind.config && window.tailwind.config.theme && window.tailwind.config.theme.extend) || {};
-			if (!paletteApplied) ownColors = ext.colors || {};   // 记下站点自己的颜色配置, 供还原
-			setColors(Object.assign({}, ownColors, { indigo: PALETTE, blue: PALETTE }));
-			paletteApplied = true;
-			return true;
-		};
-		var restorePalette = function () {
-			if (paletteTimer) { clearInterval(paletteTimer); paletteTimer = null; }
-			if (!paletteApplied || !window.tailwind) return;
-			setColors(Object.assign({}, ownColors));             // 换回站点自己的颜色配置, indigo/blue 回到 Tailwind 默认值
-			paletteApplied = false;
-		};
-		var applyPaletteWhenReady = function () {
-			if (applyPalette()) return;
-			var tries = 0;                                        // Tailwind 尚未就绪时稍后重试
-			paletteTimer = setInterval(function () {
-				if (applyPalette() || ++tries > 40) { clearInterval(paletteTimer); paletteTimer = null; }
-			}, 50);
-		};
-
-		// ---- 飘雪 ----
-		var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		// 页面的显示偏好助手 (页首 FarmMotion) 存在时读它的实时值 (含左侧菜单"减少动态效果"的手动开关), 否则按系统偏好
-		var reduceOn = function () { return window.FarmMotion ? FarmMotion.reduce : reducedMotion; };
-		var rnd = function (a, b) { return a + Math.random() * (b - a); };
-		var set = function (node, name, value) { node.style.setProperty(name, value); };
-		var snowOn = false;
-
-		// 在标题区/备案区现有的流星装饰层里生成飘雪与闪烁星星 (全部带 data-xmas 标记, 重建或停用时清掉)
-		var build = function (host, snowStep, starCount) {
-			if (!host) return;
-			var layer = host.firstElementChild;
-			if (!layer) return;
-			var old = layer.querySelectorAll('[data-xmas]');
-			for (var k = old.length - 1; k >= 0; k--) { if (old[k].parentNode) old[k].parentNode.removeChild(old[k]); }
-			var width = host.clientWidth || 300;
-			var height = (host.offsetHeight || 50) + 18;
-			var count = Math.max(10, Math.round(width / snowStep));
-			for (var i = 0; i < count; i++) {
-				var crystal = Math.random() < 0.14;
-				var size = crystal ? rnd(7, 12) : rnd(1.6, 4.6);
-				var dur = crystal ? rnd(13, 22) : rnd(5.5, 13);
-				var flake = document.createElement('span');
-				flake.className = crystal ? 'xf xc' : 'xf';
-				flake.setAttribute('data-xmas', '');
-				set(flake, '--x', rnd(-2, 100).toFixed(1) + '%');
-				set(flake, '--s', size.toFixed(1) + 'px');
-				set(flake, '--d', dur.toFixed(1) + 's');
-				set(flake, '--dl', (-rnd(0, dur)).toFixed(1) + 's');       // 负延迟: 一启用就有雪花在半空
-				set(flake, '--o', (crystal ? rnd(0.45, 0.8) : rnd(0.35, 0.95)).toFixed(2));
-				set(flake, '--g', rnd(-22, 22).toFixed(0) + 'px');
-				set(flake, '--h', height + 'px');
-				var dot = document.createElement('i');
-				// 摇摆参数写在雪花自身 (供 .xf 的 xmasSway; 晶片内层的 xmasSway 自转经继承读取同一组值)
-				set(flake, '--dx', rnd(2, 11).toFixed(1) + 'px');
-				set(flake, '--sw', rnd(1.6, 3.6).toFixed(1) + 's');
-				set(flake, '--sdl', (-rnd(0, 4)).toFixed(1) + 's');
-				flake.appendChild(dot);
-				layer.appendChild(flake);
-			}
-			for (var j = 0; j < starCount; j++) {
-				var star = document.createElement('div');
-				star.className = 'star';
-				star.setAttribute('data-xmas', '');
-				var ss = rnd(1, 2.4).toFixed(1) + 'px';
-				star.style.cssText = 'width:' + ss + ';height:' + ss + ';top:' + rnd(6, 88).toFixed(0) + '%;left:' + rnd(1, 99).toFixed(0) + '%;animation-delay:' + (-rnd(0, 2)).toFixed(2) + 's;';
-				layer.appendChild(star);
-			}
-		};
-		// 清掉飘雪与闪烁星星 (主题停用 / 打开"减少动态效果"时)
-		var clear = function () {
-			var nodes = document.querySelectorAll('[data-xmas]');
-			for (var i = nodes.length - 1; i >= 0; i--) { if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]); }
-		};
-		var start = function () {
-			if (!snowOn || reduceOn()) return;
-			build(document.getElementById('siteHeader'), 16, 10);
-			build(document.getElementById('siteFooter'), 22, 5);
-		};
-		var resizeTimer;
-		window.addEventListener('resize', function () {   // 窗口宽度变化 (如手机横竖屏切换) 时按新尺寸重建
-			clearTimeout(resizeTimer);
-			resizeTimer = setTimeout(start, 250);
-		});
-
-		// ---- 向页面的主题管理器登记: enter=启用本主题, leave=停用本主题 ----
-		SiteThemes.register({
-			id: THEME_ID,
-			enter: function () {
-				if (el) el.disabled = false;
-				applyPaletteWhenReady();
-				snowOn = true;
-				if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-				else start();
-			},
-			leave: function () {
-				if (el) el.disabled = true;
-				restorePalette();
-				snowOn = false;
-				clear();
-			}
-		});
-		// 页面"减少动态效果"开关 (或系统偏好) 变化: 打开 → 清掉飘雪与星星; 关闭 → 主题启用中则重建
-		if (window.FarmMotion) FarmMotion.onChange(function (info) {
-			if (!info.reduce) start();
-			else { clearTimeout(resizeTimer); clear(); }
-		});
-		// 页面打开时: 沿用访客上次选择的主题; 没有记录时按 XMAS_ON 决定默认主题
-		SiteThemes.init(XMAS_ON ? THEME_ID : '经典主题');
-	})();
+	// 没有保存过主题选择的访客默认看到的主题 (主题 id)
+	var SITE_DEFAULT_THEME = '雪落松绿：圣蛋礼物卡';
+	SiteThemes.init(SITE_DEFAULT_THEME);
 </script>
-<!-- ==================== 【节日主题背景 · 圣诞】整块结束 ==================== -->
 
 
 </head>
@@ -1045,19 +748,19 @@ html.night #priceText { color: #fbbf24; }
 								<div class="p-4 md:p-6 content-bg">
 												<!-- 内容区域顶部按钮栏 -->
 												<div class="flex flex-nowrap gap-1.5 mb-2">
-																<button @click="sideMenuOpen = true"
+																<button data-top-btn @click="sideMenuOpen = true"
 																				class="relative bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
 																				<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
 																								<path d="M4 6h16M4 12h16M4 18h16"/>
 																				</svg>
 																</button>
-																<button @click="openModal('reminder')" class="bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
+																<button data-top-btn @click="openModal('reminder')" class="bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
 																				提醒群
 																</button>
-																<button @click="openModal('accessWays')" class="bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
+																<button data-top-btn @click="openModal('accessWays')" class="bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
 																  访问方式
 																</button>
-																<button @click="openModal('support')"  class="relative bg-white/80 px-3 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
+																<button data-top-btn @click="openModal('support')"  class="relative bg-white/80 px-3 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
 																				请我吃薯片
 																				<img src="img/crops/item_tudou_shupian.png" alt="" style="position:absolute; width:48px; height:48px; border-radius:8px; object-fit:cover; right:-24px; top:60%; transform:translateY(-50%); pointer-events:none;">
 																</button>
@@ -1071,9 +774,9 @@ html.night #priceText { color: #fbbf24; }
 													x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
 													x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
 													class="fixed inset-y-0 left-0 w-56 max-w-[70vw] bg-white shadow-2xl z-50 flex flex-col">
-													<div class="px-4 py-3 border-b border-blue-100 flex items-center justify-between flex-shrink-0">
+													<div data-win-head class="px-4 py-3 border-b border-blue-100 flex items-center justify-between flex-shrink-0">
 														<span class="font-semibold text-indigo-600 text-sm">开源 | 免费 | 无广告</span>
-														<button @click="sideMenuOpen = false" class="text-indigo-400 hover:text-indigo-600 text-xl leading-none">&times;</button>
+														<button data-win-close @click="sideMenuOpen = false" class="text-indigo-400 hover:text-indigo-600 text-xl leading-none">&times;</button>
 													</div>
 													<!-- ① 原菜单项 (屏幕过矮时仅此区内部滚动) -->
 													<div class="p-3 flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto no-scrollbar">
@@ -1178,12 +881,12 @@ html.night #priceText { color: #fbbf24; }
 																				</div>
 																								<div x-show="selectedCategory !== 'cat_attack'" class="flex items-center gap-1 flex-shrink-0">
 																												<div class="relative" @click.outside="listModeOpen = false">
-																																<button type="button" @click="listModeOpen = !listModeOpen"
+																																<button type="button" data-sort-btn @click="listModeOpen = !listModeOpen"
 																																				class="px-2.5 py-0.5 leading-[14px] rounded-lg border border-blue-200 bg-white text-[0.65rem] text-indigo-600 outline-none focus:border-indigo-400 cursor-pointer flex items-center gap-0.5">
 																																				<span x-text="{ default: '默认', value: '价值↓', valuePlus: '价值↓+' }[listMode] || '默认'"></span>
 																																				<span class="text-[0.55rem]" x-text="listModeOpen ? '▲' : '▼'"></span>
 																																</button>
-																																<div x-cloak x-show="listModeOpen" x-transition
+																																<div x-cloak x-show="listModeOpen" x-transition data-sort-menu
 																																				class="absolute top-full left-0 mt-1 w-28 rounded-xl bg-white border border-blue-200 shadow-lg z-20 p-1.5">
 																																				<div @click="listMode = 'default'; listModeOpen = false"
 																																								class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
@@ -1502,13 +1205,13 @@ html.night #priceText { color: #fbbf24; }
 																				</div>
 																</div>
 																<!-- 卡片角落操作: 清空(右下) / 恢复上次(底部居中, 仅本会话改动过突变后显示) -->
-																<div x-cloak :class="selectedTags.length > 0 ? '' : 'hidden'" @click="clearAllTags()"
+																<div x-cloak data-win-btn :class="selectedTags.length > 0 ? '' : 'hidden'" @click="clearAllTags()"
 																title="清空已选突变" role="button" aria-label="清空已选突变"
 																class="absolute bottom-2.5 right-3 z-10 p-1 bg-white text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer select-none">
 																<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
 																</div>
 																<div x-cloak :class="canRestoreLast ? '' : 'hidden'" class="pb-2.5 flex justify-center">
-																				<button type="button" @click="restoreLastTags()"
+																				<button type="button" data-win-btn @click="restoreLastTags()"
 																								class="px-2.5 py-1 text-[0.65rem] bg-white text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors cursor-pointer select-none">恢复上次</button>
 																</div>
 												</div>
@@ -1599,7 +1302,7 @@ html.night #priceText { color: #fbbf24; }
 					</button>
 				</div>
 				<!-- 操作提示: 视口顶部居中, 列表页/计算页均可见 -->
-				<div x-cloak x-show="toastMsg" class="fixed top-64 left-1/2 -translate-x-1/2 z-[300] px-4 py-2 rounded-full bg-indigo-600 text-white text-sm shadow-lg whitespace-nowrap" x-text="toastMsg"></div>
+				<div x-cloak x-show="toastMsg" data-toast class="fixed top-64 left-1/2 -translate-x-1/2 z-[300] px-4 py-2 rounded-full bg-indigo-600 text-white text-sm shadow-lg whitespace-nowrap" x-text="toastMsg"></div>
 
 				<!-- 圆圈问号输入提示弹窗(全局唯一, fixed 挂视口突破价格卡裁剪, 文本再长也完整展示): 定位到当前可见问号按钮下方; 重量恒有; 占比行仅非攻击作物; 时间行仅有时间的作物; 每条提示新行起 -->
 				<div x-cloak x-show="inputHintOpen" x-transition.opacity.duration.150ms id="inputHintPop" data-input-hint-pop style="visibility: hidden;"
@@ -1635,17 +1338,17 @@ html.night #priceText { color: #fbbf24; }
 				</div>
 
 				<div x-show="modalOpen" style="display: none;"  @click.away="modalOpen = false" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm" x-transition.opacity.duration.200ms>
-								<div class="bg-white rounded-2xl max-w-[350px] w-[85%] shadow-xl max-h-[80vh] flex flex-col" @click.stop>
-												<div class="flex justify-between items-center px-4 py-3 border-b border-blue-100 flex-shrink-0">
+								<div data-modal-box class="bg-white rounded-2xl max-w-[350px] w-[85%] shadow-xl max-h-[80vh] flex flex-col" @click.stop>
+												<div data-win-head class="flex justify-between items-center px-4 py-3 border-b border-blue-100 flex-shrink-0">
 																<span class="font-semibold text-indigo-600" x-text="modalTitle"></span>
-																<button @click="modalOpen = false" class="text-indigo-400 hover:text-indigo-600 text-2xl leading-none">&times;</button>
+																<button data-win-close @click="modalOpen = false" class="text-indigo-400 hover:text-indigo-600 text-2xl leading-none">&times;</button>
 												</div>
 												<div class="p-4 text-sm text-indigo-700 leading-relaxed overflow-y-auto flex-1" x-html="modalContent" x-ref="modalScroll"></div>
 								</div>
 				</div>
 
 				<!-- 计算历史右侧抽屉 -->
-				<div x-show="historyOpen" style="display: none;" class="fixed inset-0 z-[100] flex justify-end">
+				<div x-show="historyOpen" style="display: none;" id="historyDrawer" class="fixed inset-0 z-[100] flex justify-end">
 								<div x-show="historyOpen"
 												x-transition:enter="transition-opacity ease-out duration-300"
 												x-transition:enter-start="opacity-0"
@@ -1665,9 +1368,9 @@ html.night #priceText { color: #fbbf24; }
 												x-transition:leave-end="translate-x-full"
 												class="relative w-full max-w-sm h-full bg-white shadow-2xl flex flex-col z-10">
 
-												<div class="flex justify-between items-center px-4 py-3 border-b border-gray-100 flex-shrink-0">
+												<div data-win-head class="flex justify-between items-center px-4 py-3 border-b border-gray-100 flex-shrink-0">
 																<span class="font-bold text-indigo-600">🕒计算历史</span>
-																<button @click="historyOpen = false" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+																<button data-win-close @click="historyOpen = false" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
 												</div>
 
 												<div class="p-4 overflow-y-auto flex-1 space-y-2">
@@ -2174,7 +1877,7 @@ function farmCalculator() {
 								get listSections() {
 									if (this.isStarView) {
 										const sections = [{
-											key: 'fav', title: '我的收藏', crops: this.starredCrops, offset: 0,
+											key: 'fav', title: '收藏作物', crops: this.starredCrops, offset: 0,
 											empty: '暂无收藏 · 进入计算页点右上角「≡」即可收藏',
 										}];
 										let offset = sections[0].crops.length;
@@ -2802,25 +2505,38 @@ function farmCalculator() {
 									if (!el || !el.getClientRects().length) return;   // 列表不可见(计算页/隐藏中)不测量: display:none 下 rect 全为 0, 量出的高度是废值
 									const root = this._rootEl;   // 滚动容器
 									const foot = root && root.children[1];   // #siteFooter
-									el.style.maxHeight = '';   // 先解除旧限制, 按自然布局测量
-									const top = el.getBoundingClientRect().top;
-									const footTop = foot ? foot.getBoundingClientRect().top : window.innerHeight;
-									let h = Math.max(footTop - top, 240);
-									el.style.maxHeight = h + 'px';   // 先落位: 溢出修正的读数必须在新高度生效后进行 —— 清空内联后容器会回落到 max-h-96(384px), 那时读不到真实溢出
-									// 计算抽屉(.calc-drawer)离场过渡期间仍占文档流(高度不变, 仅 transform 位移): 这时"页面溢出量"里
-									// 混着抽屉数百 px 的高度, 照扣会把列表压到 240px 下限 —— "返回后列表只显示一半"的偶发 bug 根因。
-									// 抽屉还在流里 → 跳过溢出修正, 稍后重测(届时抽屉已 display:none, 溢出量干净)
-									const drawerInFlow = Array.from(document.querySelectorAll('.calc-drawer')).some(el => el.getClientRects().length > 0);
-									if (!drawerInFlow && root && h > 240 && root.scrollHeight > root.clientHeight) {
-										// 列表下方的边距把页面撑出视口: 按溢出量收一档。修正量封顶 120px —— 真实边距溢出实测仅 24~32px,
-										// 更大的溢出只可能来自过渡中的临时内容, 不予采纳 (双保险, 防时序异常再压垮列表)
-										const over = Math.min(root.scrollHeight - root.clientHeight, 120);
-										h = Math.max(h - over, 240);
-										el.style.maxHeight = h + 'px';
-									}
-									if (drawerInFlow) {
-										clearTimeout(this._fitRetryTimer);
-										this._fitRetryTimer = setTimeout(() => this.fitCropScrollArea(), 340);   // 重测直至抽屉真正离场 (抽屉离场后不再续期, 自愈自停)
+									const tp = el.style.transitionProperty;   // 记下列表原有的过渡设置
+									try {
+										el.style.transitionProperty = 'none';   // 测量期间关掉本元素的过渡: "减少动态效果"时全站过渡被压成 0.01ms, 刚改的 max-height 要到下一帧才落到布局上,
+										                                                                                                                                                  // 紧接着量溢出会量到旧布局 (量不到溢出, 或多轮时越收越矮); 测完在 finally 里恢复
+										el.style.maxHeight = '';   // 先解除旧限制, 按自然布局测量
+										const top = el.getBoundingClientRect().top;
+										const footTop = foot ? foot.getBoundingClientRect().top : window.innerHeight;
+										let h = Math.max(footTop - top, 240);
+										el.style.maxHeight = h + 'px';   // 先落位: 溢出修正的读数必须在新高度生效后进行 —— 清空内联后容器会回落到 max-h-96(384px), 那时读不到真实溢出
+										// 计算抽屉(.calc-drawer)离场过渡期间仍占文档流(高度不变, 仅 transform 位移): 这时"页面溢出量"里
+										// 混着抽屉数百 px 的高度, 照扣会把列表压到 240px 下限 —— "返回后列表只显示一半"的偶发 bug 根因。
+										// 抽屉还在流里 → 跳过溢出修正, 稍后重测(届时抽屉已 display:none, 溢出量干净)
+										const drawerInFlow = Array.from(document.querySelectorAll('.calc-drawer')).some(el => el.getClientRects().length > 0);
+										if (!drawerInFlow && root && h > 240 && root.scrollHeight > root.clientHeight) {
+											// 列表下方的边距把页面撑出视口: 按溢出量收一档。修正量封顶 120px —— 真实边距溢出实测仅 24~32px,
+											// 更大的溢出只可能来自过渡中的临时内容, 不予采纳 (双保险, 防时序异常再压垮列表)
+											// 收一档后可能仍有溢出: 列表内容比可用高度矮 (没被 max-height 裁切) 时, max-height 要减到内容高度以下列表才会真的变矮;
+											// 所以量一次收一档, 再量再收, 直到页面不再溢出 (累计修正量仍以 120px 为限, 最多 8 轮)
+											let used = 0;
+											for (let n = 0; n < 8 && root.scrollHeight > root.clientHeight && h > 240; n++) {
+												const over = Math.min(root.scrollHeight - root.clientHeight, 120 - used);
+												if (over <= 0) break;
+												h = Math.max(h - over, 240); used += over;
+												el.style.maxHeight = h + 'px';
+											}
+										}
+										if (drawerInFlow) {
+											clearTimeout(this._fitRetryTimer);
+											this._fitRetryTimer = setTimeout(() => this.fitCropScrollArea(), 340);   // 重测直至抽屉真正离场 (抽屉离场后不再续期, 自愈自停)
+										}
+									} finally {
+										el.style.transitionProperty = tp;
 									}
 								},
 								clearAllInputs() {

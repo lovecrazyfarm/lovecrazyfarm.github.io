@@ -1,0 +1,156 @@
+/* ==================== 【复古系统界面 · Y2K】样式 ====================
+   由 index.html 以 <link rel="stylesheet"> 引入, 与 themes/y2k.js 配对。所有规则都挂在 <html> 的主题类 theme-y2k 上
+   (y2k.js 启用时挂上、停用时摘掉)。
+   · 整体 = 一个古早 Windows 窗口: 青色桌面 → 灰色窗口面 + 凸起的立体边框; 顶部标题栏 (海军蓝渐变, 右侧最小化/最大化/关闭小按钮);
+     底部备案区 = 任务栏; 按钮/输入框/下拉 = 系统风格的凸起与凹陷; 全站无圆角、无过渡 (即时切换)。
+   · 标题栏的两个装饰 (内嵌 SVG, 改图形见本文件最下"装饰图形"一节): 左 = 粉色掌上游戏机 (窗口图标位), 右 = MP3 播放器 (托盘位)。
+   · 调色板在 y2k.js 的 PALETTE; 这里的 --w-* 集中管配色 (含黑夜模式的一组, 见 html.theme-y2k.night)。◆ 标出各处可调参数 */
+html.theme-y2k {
+	--w-face: #c0c0c0;      /* 窗口面 / 按钮面 (系统经典的灰) */
+	--w-face-hover: #d0d0d0; /* 悬停时的按钮面 */
+	--w-hilite: #ffffff;     /* 立体边框: 内圈左上亮线 */
+	--w-shadow: #808080;     /*           内圈右下暗线 */
+	--w-dhilite: #dfdfdf;    /* 外圈左上亮 */
+	--w-dark: #000000;       /* 外圈右下黑 / 文字 */
+	--w-field: #ffffff;      /* 凹陷的面: 输入框 / 列表项 / 数字显示 */
+	--w-text: #000000;       /* 普通文字 */
+	--w-accent: #000080;     /* 强调色: 图标 / 数值 (黑夜模式换浅蓝) */
+	--w-select: #000080;    /* 列表悬停 / 菜单项选中 的高亮底 (上面放白字; 黑夜模式换深蓝) */
+	--w-bar1: #000080; --w-bar2: #1084d0;   /* 标题栏渐变的起点/终点 (两种模式都不变) */
+	--w-teal: #008080;       /* 桌面底色 */
+	--w-tip: #ffffe1;        /* 提示气泡 (黄底黑字, 黑夜模式也不变) */
+	--w-font: Tahoma, "MS Sans Serif", "Microsoft Sans Serif", "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+	--ac-rgb: 0 0 128; --ac-t700: #000000; --ac-t600: #000080; --ac-t500: #000080; --ac-t400: #404040;   /* 黑夜模式下主题色文字档 (见 index.html 的 html.night 一段); 白天用不到 */
+}
+/* 黑夜模式: 窗口换成深灰面、桌面换深青, 文字变浅; 标题栏/提示气泡保持系统配色 */
+html.theme-y2k.night {
+	--w-face: #2b2b2b; --w-face-hover: #383838; --w-hilite: #5f5f5f; --w-shadow: #000000; --w-dhilite: #454545;
+	--w-field: #1f1f1f; --w-text: #e6e6e6; --w-accent: #9ecbff; --w-select: #2a4a8f; --w-teal: #004a4a;
+	--ac-rgb: 120 160 255; --ac-t700: #e6e6e6; --ac-t600: #9ecbff; --ac-t500: #9ecbff; --ac-t400: #a8a8a8;
+	--n-bg: #202020; --n-panel-rgb: 45 45 45; --n-panel-2: #262626; --n-panel-3: #303030; --n-hover: #383838; --n-line: #3a3a3a; --n-line-2: #4a4a4a;
+}
+
+/* ---------- 桌面 / 窗口 / 全站直角与即时切换 ---------- */
+html.theme-y2k body { background: var(--w-teal); background-image: none; font-family: var(--w-font); }
+html.theme-y2k *, html.theme-y2k *::before, html.theme-y2k *::after { border-radius: 0 !important; }   /* ◆ 本主题不用圆角 */
+html.theme-y2k *, html.theme-y2k *::before, html.theme-y2k *::after { transition: none !important; animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }   /* ◆ 系统界面无过渡: 状态即时切换 (动画时长压到 0.01ms 是为了让动画结束事件照常触发) */
+html.theme-y2k .backdrop-blur-sm { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }   /* 遮罩不磨砂 */
+html.theme-y2k .page-shell { background: var(--w-face); border: 2px solid; border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite); box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow); }   /* 窗口面 + 凸起立体边框 */
+html.theme-y2k .content-bg, html.theme-y2k .bg-\[\#fefef7\] { background-color: var(--w-face); }
+html.theme-y2k button { font-family: var(--w-font); }
+html.theme-y2k button:focus-visible { outline: 1px dotted var(--w-text); outline-offset: -4px; }   /* 系统风格的虚线焦点框 */
+
+/* ---------- 标题栏 (页面顶部标题区) ---------- */
+/* ◆ 高度: 手机 32px / 电脑 36px; 内边距右 92px 给 MP3 与三个窗口按钮让位, 左 58px 给游戏机让位 */
+html.theme-y2k #siteHeader { height: 32px; box-sizing: border-box; padding: 0 92px 0 58px; display: flex; align-items: center;
+	background-image: linear-gradient(90deg, var(--w-bar1) 0%, var(--w-bar2) 100%); border-bottom: 0; }
+@media (min-width: 640px) { html.theme-y2k #siteHeader { height: 36px; } }
+html.theme-y2k #siteHeader > div.absolute { display: none; }   /* 星星 */
+html.theme-y2k #siteHeader::before { content: ''; position: absolute; left: 7px; top: 50%; width: 46px; height: 27px; transform: translateY(-50%);
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 26'%3E%3Crect x='.5' y='.5' width='43' height='25' rx='6' fill='%23ff8fc7' stroke='%23b4166b'/%3E%3Cpath d='M7 2.2h30' fill='none' stroke='%23ffd3ea' stroke-width='1.4' stroke-linecap='round'/%3E%3Crect x='13.5' y='4.5' width='17' height='15' rx='1.2' fill='%232d2a33' stroke='%231a1820'/%3E%3Crect x='15' y='6' width='14' height='12' fill='%239bbc0f'/%3E%3Crect x='15' y='6' width='14' height='4' fill='%23c6e47f' opacity='.55'/%3E%3Crect x='17' y='8' width='3' height='2' fill='%23306230'/%3E%3Crect x='21' y='11' width='3' height='2' fill='%23306230'/%3E%3Crect x='24' y='8' width='2' height='2' fill='%23306230'/%3E%3Cpath d='M8 7.5h2.5v2.5h2.5v2.5h-2.5v2.5h-2.5v-2.5h-2.5v-2.5h2.5z' fill='%232d2a33'/%3E%3Ccircle cx='35.5' cy='9' r='2.6' fill='%23e51e5a' stroke='%237d0b30' stroke-width='.7'/%3E%3Ccircle cx='39' cy='13.5' r='2.6' fill='%23e51e5a' stroke='%237d0b30' stroke-width='.7'/%3E%3Cpath d='M36 19l1.2 2.2M38.5 18.4l1.2 2.2M41 17.8l1.2 2.2' fill='none' stroke='%23b4166b'/%3E%3Crect x='15' y='21' width='3.2' height='1.4' rx='.7' fill='%23b4166b'/%3E%3Crect x='19.6' y='21' width='3.2' height='1.4' rx='.7' fill='%23b4166b'/%3E%3Ccircle cx='12.4' cy='21.6' r='.8' fill='%23ffe94f'/%3E%3C/svg%3E") no-repeat center / contain; pointer-events: none; }   /* 粉色掌上游戏机 = 窗口图标位 */
+html.theme-y2k #siteHeader::after { content: ''; position: absolute; right: 3px; top: 50%; width: 84px; height: 24px; transform: translateY(-50%); pointer-events: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Crect x='.5' y='.5' width='19' height='23' rx='2' fill='%23eef3f8' stroke='%234a5a6a'/%3E%3Cpath d='M3.5 2.4h13' stroke='%23fff' stroke-width='1.2' stroke-linecap='round'/%3E%3Crect x='3' y='4' width='14' height='7' fill='%23008080' stroke='%232a3a4a' stroke-width='.6'/%3E%3Cpath d='M4.5 8.5v-2M6.8 8.5v-3.5M9.1 8.5v-1.5M11.4 8.5v-4M13.7 8.5v-2.5M16 8.5v-3.5' fill='none' stroke='%23a0f0e0' stroke-width='1.1'/%3E%3Ccircle cx='10' cy='16.5' r='4.6' fill='%23c9d6e2' stroke='%234a5a6a' stroke-width='.6'/%3E%3Cpath d='M8.8 14.6l3.6 1.9-3.6 1.9z' fill='%231f3f5f'/%3E%3Ccircle cx='3.6' cy='16.5' r='1.4' fill='%233a6fd8'/%3E%3Ccircle cx='16.4' cy='16.5' r='1.4' fill='%233a6fd8'/%3E%3Crect x='6' y='22' width='8' height='1' fill='%234a5a6a'/%3E%3C/svg%3E") no-repeat left center / auto 24px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 14'%3E%3Cpath d='M0 0h16v14h-16z' fill='%23c0c0c0'/%3E%3Cpath d='M0.5 13.5V.5h15' fill='none' stroke='%23fff'/%3E%3Cpath d='M15.5.5v13H0.5' fill='none' stroke='%23000'/%3E%3Cpath d='M14.5 1.5v11H1.5' fill='none' stroke='%23808080'/%3E%3Crect x='4' y='9' width='6' height='2' fill='%23000'/%3E%3Cpath d='M20 0h16v14h-16z' fill='%23c0c0c0'/%3E%3Cpath d='M20.5 13.5V.5h15' fill='none' stroke='%23fff'/%3E%3Cpath d='M35.5.5v13H20.5' fill='none' stroke='%23000'/%3E%3Cpath d='M34.5 1.5v11H21.5' fill='none' stroke='%23808080'/%3E%3Cpath d='M24.5 4.5h6v5h-6z' fill='none' stroke='%23000'/%3E%3Crect x='24.5' y='4.5' width='6' height='1.5' fill='%23000'/%3E%3Cpath d='M40 0h16v14h-16z' fill='%23c0c0c0'/%3E%3Cpath d='M40.5 13.5V.5h15' fill='none' stroke='%23fff'/%3E%3Cpath d='M55.5.5v13H40.5' fill='none' stroke='%23000'/%3E%3Cpath d='M54.5 1.5v11H41.5' fill='none' stroke='%23808080'/%3E%3Cpath d='M44 4l6 6M50 4l-6 6' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right center / auto 14px; }   /* MP3 播放器 (托盘位) + 最小化 / 最大化 / 关闭 */
+html.theme-y2k #siteHeader h2 { flex: 1 1 auto; min-width: 0; width: auto !important; max-width: none !important; margin: 0 !important;   /* 标题栏文字: 白色粗体系统字体, 左对齐 */
+	font-family: var(--w-font) !important; font-size: 13px !important; font-weight: bold !important; line-height: 1 !important; letter-spacing: 0 !important;
+	color: #fff !important; -webkit-text-fill-color: #fff !important; background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important;
+	text-shadow: none !important; filter: none !important; -webkit-font-smoothing: auto !important; -moz-osx-font-smoothing: auto !important;
+	text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- 底部备案区 = 任务栏 ---------- */
+html.theme-y2k #siteFooter { padding: 3px 6px; background: var(--w-face); background-image: none;
+	border-top: 1px solid var(--w-hilite); border-left: 1px solid var(--w-hilite); box-shadow: inset 1px 0 0 var(--w-hilite), inset 0 1px 0 var(--w-hilite); }
+html.theme-y2k #siteFooter > div.absolute { display: none; }   /* 星星 */
+html.theme-y2k #siteFooter a { color: var(--w-text); font-family: var(--w-font); font-size: 11px; line-height: 14px; text-decoration: none; padding: 2px 7px;
+	background: var(--w-face); border: 1px solid; border-color: var(--w-hilite) var(--w-dark) var(--w-dark) var(--w-hilite); box-shadow: inset 1px 1px 0 var(--w-dhilite), inset -1px -1px 0 var(--w-shadow); }
+html.theme-y2k #siteFooter a:hover { color: var(--w-text); text-decoration: underline; }
+
+/* ---------- 通用立体控件 ---------- */
+/* 凸起按钮 (窗口面 + 立体边框): 顶部按钮行 / 自带边框的浅主题色小按钮 / 开关 / 悬浮栏按钮 / 窗口关闭钮 / "恢复上次""清空" (index.html 里带 data-win-btn 的两个元素) */
+html.theme-y2k [data-top-btn], html.theme-y2k .border.bg-indigo-50, html.theme-y2k [role="switch"], html.theme-y2k .floating-bar-btn,
+html.theme-y2k [data-win-close], html.theme-y2k [data-win-btn] {
+	background: var(--w-face); color: var(--w-text); border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite);
+	box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow); font-weight: normal; text-shadow: none; }
+html.theme-y2k [data-top-btn]:hover, html.theme-y2k .border.bg-indigo-50:hover, html.theme-y2k [role="switch"]:hover, html.theme-y2k .floating-bar-btn:not(.fb-on):hover,
+html.theme-y2k [data-win-btn]:hover { background: var(--w-face-hover); color: var(--w-text); }
+html.theme-y2k [data-top-btn]:active, html.theme-y2k .border.bg-indigo-50:active, html.theme-y2k [role="switch"]:active, html.theme-y2k [data-win-btn]:active {   /* 按下 = 凹陷 */
+	border-color: var(--w-dark) var(--w-dhilite) var(--w-dhilite) var(--w-dark); box-shadow: inset 1px 1px 0 var(--w-shadow), inset -1px -1px 0 var(--w-hilite); transform: none; }
+html.theme-y2k .btn-outline { border: 2px solid var(--w-face) !important; border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite) !important; box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow) !important; }
+html.theme-y2k .btn-outline:hover { background: var(--w-face-hover); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite) !important; box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow) !important; }
+html.theme-y2k .btn-outline:active { background: var(--w-face); border-color: var(--w-dark) var(--w-dhilite) var(--w-dhilite) var(--w-dark) !important; box-shadow: inset 1px 1px 0 var(--w-shadow), inset -1px -1px 0 var(--w-hilite) !important; transform: translate(1px, 1px); }
+/* 凹陷的输入框 (白底 + 内圈亮线在右下) */
+html.theme-y2k input[type="text"] { background: var(--w-field); color: var(--w-text); border: 2px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); padding: 2px 4px; font-family: var(--w-font); box-shadow: none; }
+html.theme-y2k input[type="text"]:focus { outline: 1px dotted var(--w-text); outline-offset: -4px; border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); box-shadow: none; }
+html.theme-y2k .search-input { padding: 0 22px 0 5px; height: 22px; line-height: 16px; }   /* 右侧留出清空钮位置 */
+html.theme-y2k .weight-input::placeholder { color: #767676; }   /* ◆ 占位提示字 */
+html.theme-y2k input[type="checkbox"] { accent-color: var(--w-accent); }
+/* 排序按钮 = 下拉组合框 (凹陷白框 + 右侧凸起的小箭头钮); 与搜索框等高 ◆ 22px */
+html.theme-y2k [data-sort-btn] { height: 22px; box-sizing: border-box; padding: 0 3px 0 6px; display: inline-flex; align-items: center; gap: 0;
+	background: var(--w-field); color: var(--w-text); border: 2px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); font-family: var(--w-font); }
+html.theme-y2k [data-sort-btn] > span:first-child { font-size: 12px; line-height: 14px; }
+html.theme-y2k [data-sort-btn] > span:last-child { margin-left: 4px; width: 15px; height: 15px; flex-shrink: 0; text-align: center; font-size: 8px; line-height: 13px; color: var(--w-text);
+	background: var(--w-face); border: 1px solid var(--w-face); border-color: var(--w-hilite) var(--w-dark) var(--w-dark) var(--w-hilite); box-shadow: inset 1px 1px 0 var(--w-dhilite), inset -1px -1px 0 var(--w-shadow); }
+/* 下拉菜单 (排序 / 切换主题 / 计算页右上角菜单): 系统菜单, 悬停与选中项 = 海军蓝底白字 */
+html.theme-y2k [data-sort-menu], html.theme-y2k [role="listbox"], html.theme-y2k #cardMenuPop { background: var(--w-face); padding: 3px;
+	border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite); box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow), 2px 2px 0 rgba(0, 0, 0, 0.3); }
+html.theme-y2k [data-sort-menu] > div, html.theme-y2k [role="option"], html.theme-y2k #cardMenuPop > div { padding: 3px 8px 3px 20px; font-size: 12px; color: var(--w-text); }
+html.theme-y2k [data-sort-menu] > div:hover, html.theme-y2k [role="option"]:hover, html.theme-y2k #cardMenuPop > div:hover, html.theme-y2k .bg-indigo-50.font-semibold { background: var(--w-select); color: #fff; }
+html.theme-y2k [data-sort-menu] svg, html.theme-y2k [role="option"] svg { color: #fff; }
+/* 开关 = 凹陷的白色轨道 + 凸起的灰色滑块 (滑块行程 16px, 轨道内宽 = 12 滑块 + 16 行程 + 2 留边) */
+html.theme-y2k [role="switch"] > span:last-child { width: 34px; height: 18px; background: var(--w-field); border: 2px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); }
+html.theme-y2k [role="switch"] > span:last-child > span { top: 1px; left: 1px; width: 12px; height: 12px; background: var(--w-face);
+	border: 1px solid var(--w-face); border-color: var(--w-hilite) var(--w-dark) var(--w-dark) var(--w-hilite); box-shadow: none; }
+html.theme-y2k button[aria-haspopup="listbox"] { height: 22px; box-sizing: border-box; padding: 0 3px 0 5px;   /* 切换主题按钮 = 组合框 */
+	background: var(--w-field); color: var(--w-text); border: 2px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); font-family: var(--w-font); }
+html.theme-y2k button[aria-haspopup="listbox"] > span:last-child { width: 15px; height: 15px; flex-shrink: 0; text-align: center; font-size: 8px; line-height: 13px; color: var(--w-text);
+	background: var(--w-face); border: 1px solid var(--w-face); border-color: var(--w-hilite) var(--w-dark) var(--w-dark) var(--w-hilite); box-shadow: inset 1px 1px 0 var(--w-dhilite), inset -1px -1px 0 var(--w-shadow); }
+/* 窗口关闭钮 (侧滑菜单 / 弹窗 / 历史抽屉 的 ×) */
+html.theme-y2k [data-win-close] { width: 16px; height: 14px; padding: 0 !important; flex-shrink: 0; font-size: 11px !important; font-weight: bold; line-height: 12px !important; text-align: center; color: var(--w-text) !important; }
+/* 各处标题条 (侧滑菜单 / 弹窗 / 历史抽屉 的头) */
+html.theme-y2k [data-win-head] { background-image: linear-gradient(90deg, var(--w-bar1) 0%, var(--w-bar2) 100%); border-bottom: 0; padding: 3px 4px; }
+html.theme-y2k [data-win-head] span { color: #fff; font-family: var(--w-font); font-weight: bold; font-size: 12px; }
+/* 侧滑菜单面板 / 弹窗 / 历史抽屉 = 窗口 (带黑色外框线) */
+html.theme-y2k .w-56.z-50, html.theme-y2k [data-modal-box], html.theme-y2k #historyDrawer .relative.w-full { background: var(--w-face);
+	border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite);
+	box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow) !important; outline: 1px solid var(--w-dark); }
+html.theme-y2k #historyDrawer .p-4.overflow-y-auto > .bg-gray-50 { background: var(--w-field); border: 2px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); }   /* 历史条目 = 凹陷的白框 */
+html.theme-y2k #historyDrawer .p-4.overflow-y-auto > .bg-gray-50:hover { background: var(--w-select); color: #fff; }
+html.theme-y2k #historyDrawer .p-4.overflow-y-auto > .bg-gray-50:hover :is(.text-gray-800, .text-gray-500, .text-gray-400, .text-indigo-600) { color: #fff; }
+
+/* ---------- 作物列表 ---------- */
+html.theme-y2k [data-crop-card] { background: var(--w-field); padding: 2px; border: 2px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); }   /* 卡片 = 凹陷的白框 */
+html.theme-y2k [data-crop-card]:hover, html.theme-y2k [data-crop-card]:active { background: var(--w-select); transform: none; box-shadow: none; }   /* 悬停 = 选中高亮色 (不缩放) */
+html.theme-y2k [data-crop-card]:hover > span, html.theme-y2k [data-crop-card]:active > span { color: #fff; }
+html.theme-y2k .floating-bar { background: var(--w-face); border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite);
+	box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow), 2px 2px 0 rgba(0, 0, 0, 0.3); }   /* 悬浮栏 = 工具条 */
+html.theme-y2k .floating-bar-btn.fb-on { background: var(--w-face); color: var(--w-accent);   /* 选中 = 按下 (凹陷) */
+	border-color: var(--w-dark) var(--w-dhilite) var(--w-dhilite) var(--w-dark); box-shadow: inset 1px 1px 0 var(--w-shadow), inset -1px -1px 0 var(--w-hilite); }
+
+/* ---------- 计算页 ---------- */
+html.theme-y2k [data-card-menu-btn] { background: var(--w-face); color: var(--w-text); padding: 2px;
+	border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite); box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow); }
+html.theme-y2k [data-card-menu-btn]:hover { background: var(--w-face-hover); color: var(--w-text); transform: none; }   /* "三"按钮 = 凸起按钮 (不放大) */
+html.theme-y2k .price-card-3d { background: var(--w-face); border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite); box-shadow: inset 1px 1px 0 var(--w-hilite), inset -1px -1px 0 var(--w-shadow); }   /* 价格卡 = 凸起的窗口面 */
+html.theme-y2k .combat-card { background: var(--w-face); border: 2px solid var(--w-face); border-color: var(--w-dhilite) var(--w-dark) var(--w-dark) var(--w-dhilite); }
+html.theme-y2k .combat-card-head { background-image: linear-gradient(90deg, var(--w-bar1) 0%, var(--w-bar2) 100%); }
+html.theme-y2k .combat-card-body { background: var(--w-field); color: var(--w-accent); border-top: 1px solid var(--w-shadow); }   /* 数值显示 = 凹陷的白框 */
+html.theme-y2k .combat-card-body.cooldown-body { border-top: 0; }
+html.theme-y2k .combat-detail-pop { background: var(--w-tip); color: #000; border: 1px solid var(--w-dark); }   /* 明细 = 提示气泡 */
+html.theme-y2k .combat-detail-label, html.theme-y2k .combat-detail-value { color: #000; }
+html.theme-y2k .combat-detail-row + .combat-detail-row { border-top-color: var(--w-shadow); }
+html.theme-y2k .combat-head-scale { text-shadow: none; }
+html.theme-y2k .attack-gauge-track { background: var(--w-field); border: 1px solid var(--w-field); border-color: var(--w-shadow) var(--w-hilite) var(--w-hilite) var(--w-shadow); }
+html.theme-y2k .attack-gauge-track.gauge-idle { background: repeating-linear-gradient(-45deg, var(--w-shadow) 0 5px, var(--w-face) 5px 10px); }
+html.theme-y2k .attack-gauge-side, html.theme-y2k .attack-gauge-labels, html.theme-y2k .cooldown-range-side { color: var(--w-text); font-family: var(--w-font); }
+html.theme-y2k .attack-gauge-dot { background: var(--w-accent); border-color: var(--w-hilite); }
+html.theme-y2k .rounded-\[11px\] { border-color: rgba(255, 255, 255, 0.65) rgba(0, 0, 0, 0.35) rgba(0, 0, 0, 0.35) rgba(255, 255, 255, 0.65) !important; box-shadow: none; }   /* 突变胶囊 = 立体小按钮 (底色随胶囊) */
+html.theme-y2k .rounded-\[11px\]:hover { transform: none; box-shadow: none; }   /* 悬停不上浮 */
+/* 提示弹窗 / 操作提示 = 提示气泡 (黄底黑字) */
+html.theme-y2k #inputHintPop, html.theme-y2k [data-toast] { background: var(--w-tip); color: #000; border: 1px solid var(--w-dark); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35); font-family: var(--w-font); font-weight: normal; padding: 4px 7px; }
+html.theme-y2k #inputHintPop * { color: #000; }
+html.theme-y2k #introPop { background: var(--w-tip); color: #000; border: 1px solid var(--w-dark); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35); font-family: var(--w-font); padding: 4px 7px; }
+html.theme-y2k #introPop * { color: #000; }
+/* 果王参赛详情面板 (价格卡内的琥珀色小表) 同样按提示气泡画 */
+html.theme-y2k [data-guowang-pop] { background: var(--w-tip); color: #000; border: 1px solid var(--w-dark); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35); font-family: var(--w-font); padding: 4px 7px; }
+html.theme-y2k [data-guowang-pop] * { color: #000; }
+
+/* ---------- 装饰图形 (标题栏的掌机 / MP3 / 窗口按钮, 内嵌 SVG; 改图形就改这三处的 data URL) ---------- */

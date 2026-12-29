@@ -1,0 +1,200 @@
+/* ==================== 【节日主题背景 · 圣蛋】样式 ====================
+   由 index.html 以 <link rel="stylesheet"> 引入, 与 themes/xmas.js 配对。所有规则都挂在 <html> 的主题类 theme-xmas 上
+   (由 xmas.js 在启用本主题时挂上、停用时摘掉), 所以文件常驻也不会影响其他主题; 新增主题照此复制一份、改掉类名即可。
+   · 作用范围: ①「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
+               ②全站主题色 (价格、圆圈问号、各子标题、按钮、输入框等靛蓝系配色 → 圣诞松绿系)。标题文字、备案文字/图标、流星全部原样保留
+   · 切换主题: 左侧滑出菜单"显示偏好"区的"切换主题"下拉; 访客的选择保存在其本地
+   · 调色板在 xmas.js 的 PALETTE; 这里的 --xa-* 只管样式表里写死的几处颜色。各处可调参数见行内注释 (◆) */
+	/* 1) 底色: 青蓝→松绿的夜色, 左下/右下两团糖果粉红光, 顶部奶油金与薄荷光 (覆盖原靛蓝/紫渐变) */
+	:where(html.theme-xmas) #siteHeader,
+	:where(html.theme-xmas) #siteFooter {
+		background-image:
+			radial-gradient(ellipse 44% 150% at 0% 100%, rgba(244, 114, 128, 0.40), rgba(244, 114, 128, 0) 70%),
+			radial-gradient(ellipse 44% 150% at 100% 100%, rgba(244, 114, 128, 0.40), rgba(244, 114, 128, 0) 70%),
+			radial-gradient(ellipse 34% 170% at 50% -10%, rgba(253, 224, 71, 0.20), rgba(253, 224, 71, 0) 70%),
+			radial-gradient(ellipse 26% 170% at 22% 0%, rgba(153, 246, 228, 0.16), rgba(153, 246, 228, 0) 70%),
+			linear-gradient(165deg, #0f4c5c 0%, #0f5e57 45%, #14654b 100%);
+		border-color: rgba(255, 255, 255, 0.3);
+	}
+/* 标题区与功能区的衔接处: 经典主题在此是 border-b border-white/20 的一条亮边, 本主题改成"撕纸线" ——
+   这条边线改成纸色 (与功能区底色相同, 看不出来), 紧挨其下的 #tearStrip (页面里的一小条占位) 画出一排浅色短线,
+   左右两端留出半椭圆的透明缺口, 整体像一张可以沿着线撕下来的纸券。
+   ◆ 可调参数: 短线的颜色 (#d8d1bd, 越接近 #fefef7 越浅) / 段长与间隔 (6px、11px) / 纸带高度 (14px) /
+              缺口大小 (7px 6px = 向内 7px、上下各 6px) / 缺口阴影浓度 (0.35) */
+:where(html.theme-xmas) #siteHeader { border-bottom-color: #fefef7; }
+:where(html.theme-xmas) #tearStrip {
+	display: block;
+	position: relative;
+	height: 14px;
+	overflow: hidden;
+	/* 纸面只铺中间一段 (左右各留 20px, 由下面的 .tear-cap 盖纸并挖出缺口), 上面再叠一排短线:
+	   短线高 2px, 每段 6px、间隔 5px */
+	background-image:
+		repeating-linear-gradient(90deg, #d8d1bd 0 6px, rgba(0, 0, 0, 0) 6px 11px),
+		linear-gradient(#fefef7, #fefef7);
+	background-size: calc(100% - 20px) 2px, calc(100% - 20px) 100%;
+	background-position: 10px center, 10px 0;
+	background-repeat: no-repeat, no-repeat;
+}
+/* 两端纸边: 各盖一小块纸片, 并在页面边缘挖掉一个半椭圆, 透出页面底色 = 纸张凹进去的缺口 */
+:where(html.theme-xmas) #tearStrip .tear-cap {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 10px;
+	background: #fefef7;
+}
+:where(html.theme-xmas) #tearStrip .tear-cap-l {
+	left: 0;
+	-webkit-mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(7px 6px at 0 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+}
+:where(html.theme-xmas) #tearStrip .tear-cap-r {
+	right: 0;
+	-webkit-mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+	mask: radial-gradient(7px 6px at 100% 50%, rgba(0, 0, 0, 0) 90%, #000 100%);
+}
+/* 缺口内侧的一圈淡阴影: 让缺口看起来是纸凹进去, 而不是单纯挖空 */
+:where(html.theme-xmas) #tearStrip::before,
+:where(html.theme-xmas) #tearStrip::after {
+	content: '';
+	position: absolute;
+	top: 1px;
+	bottom: 1px;
+	width: 7px;
+	border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+	box-shadow: inset -1px 1px 2px -1px rgba(80, 70, 40, 0.35);
+	pointer-events: none;
+}
+:where(html.theme-xmas) #tearStrip::before { left: 0; }
+:where(html.theme-xmas) #tearStrip::after { right: 0; transform: scaleX(-1); }
+/* 页面外的填充色 (只在本主题生效) */
+:where(html.theme-xmas) body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #d7f3e6, #b2e7d1); }
+/* 顶部按钮行与撕纸线的间距: 收紧功能区顶边内距 (原为 16px, 电脑端 24px); 经典主题不受影响, 仍用原间距。
+   ◆ 可调: 数值越小按钮越贴近撕纸线 —— 0 = 直接贴住纸带, 0.25rem = 4px, 0.5rem = 8px;
+     原值 1rem = 16px (手机) / 1.5rem = 24px (电脑)。计算页的价格卡同用这处内距, 会一并上移 */
+:where(html.theme-xmas) div.content-bg { padding-top: 0.1rem; }
+/* 黑夜模式适配 (左侧菜单底部"白天/黑夜"开关; <html> 带 night 类时生效, 白天模式不受影响):
+   页面外底换成深松绿夜色; 撕纸线与两端纸边换成深色纸 —— 缺口处仍然什么都没画, 透出的是深色页面外底 (保持"透明"); 价格文字换更亮的金 */
+html.theme-xmas.night body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #0e2a24, #0a1d19); }
+html.theme-xmas.night #siteHeader { border-bottom-color: var(--n-bg); }
+html.theme-xmas.night #tearStrip { background-image: repeating-linear-gradient(90deg, #3f5550 0 6px, rgba(0, 0, 0, 0) 6px 11px), linear-gradient(var(--n-bg), var(--n-bg)); }
+html.theme-xmas.night #tearStrip .tear-cap { background: var(--n-bg); }
+html.theme-xmas.night #priceText { color: #fbbf24; }
+
+	/* 2) 标题区主角: 左边笑脸圣诞树 + 右边小雪人。手机到电脑都显示, 尺寸随屏宽缩放 (手机上小而完整) */
+	:where(html.theme-xmas) #siteHeader::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 84'%3E %3Crect x='27' y='72' width='10' height='10' rx='3.5' fill='%23b07a4a'/%3E %3Cpath d='M32 40 Q38 40 44 50 L58 68 Q62 75 55 75 L9 75 Q2 75 6 68 L20 50 Q26 40 32 40 Z' fill='%232f9a66'/%3E %3Cpath d='M32 24 Q37 24 42 33 L53 51 Q57 58 50 58 L14 58 Q7 58 11 51 L22 33 Q27 24 32 24 Z' fill='%233bb075'/%3E %3Cpath d='M32 10 Q36 10 40 17 L49 33 Q53 40 46 40 L18 40 Q11 40 15 33 L24 17 Q28 10 32 10 Z' fill='%234cc484'/%3E %3Cpath d='M19 21 Q25 12 32 11.5 Q39 12 44.5 21' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E %3Cpath d='M14 35 Q22 25 32 24.5 Q42 25 50 35' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round'/%3E %3Cpath d='M9 51 Q19 41 32 40.5 Q45 41 55 51' fill='none' stroke='%23ffffff' stroke-width='3.8' stroke-linecap='round'/%3E %3Cpolygon points='32,0 38.28,4.56 35.88,11.94 28.12,11.94 25.72,4.56' fill='%23ffd45e'/%3E %3Cpolygon points='32,3 34.6,4.9 35.6,8 33.4,10.2 30.6,10.2 28.4,8 29.4,4.9' fill='%23ffe9a3'/%3E %3Ccircle cx='26' cy='31' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='38' cy='31' r='2.4' fill='%23ffd45e'/%3E %3Ccircle cx='18' cy='48' r='2.4' fill='%23ffd45e'/%3E%3Ccircle cx='32' cy='45' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='46' cy='48' r='2.4' fill='%23a7f3d0'/%3E %3Ccircle cx='12' cy='67' r='2.4' fill='%23ff6b7a'/%3E%3Ccircle cx='52' cy='67' r='2.4' fill='%23ffd45e'/%3E %3Ccircle cx='25' cy='63' r='1.7' fill='%232b2b2b'/%3E%3Ccircle cx='39' cy='63' r='1.7' fill='%232b2b2b'/%3E %3Cpath d='M28.5 67.5 Q32 70.5 35.5 67.5' fill='none' stroke='%232b2b2b' stroke-width='1.5' stroke-linecap='round'/%3E %3Cellipse cx='20.5' cy='66.5' rx='3' ry='1.8' fill='%23ff9fb2' opacity='0.85'/%3E%3Cellipse cx='43.5' cy='66.5' rx='3' ry='1.8' fill='%23ff9fb2' opacity='0.85'/%3E %3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 66'%3E %3Cellipse cx='28' cy='63.5' rx='15' ry='2.4' fill='rgba(0,0,0,0.18)'/%3E %3Cpath d='M13.5 45 L4 38 M8.5 41.5 L4.5 43 M42.5 45 L52 38 M47.5 41.5 L51.5 43' fill='none' stroke='%23a9764a' stroke-width='2' stroke-linecap='round'/%3E %3Ccircle cx='28' cy='47' r='15.5' fill='%23ffffff'/%3E %3Ccircle cx='28' cy='24' r='12.5' fill='%23ffffff'/%3E %3Cpath d='M34 36 L38.5 36 L37.5 47.5 L33 46.5 Z' fill='%23ff6b7a'/%3E %3Crect x='17' y='33.5' width='22' height='5.5' rx='2.75' fill='%23ff6b7a'/%3E %3Cpath d='M34.6 38.5 L38 39.2 M34.2 42 L37.7 42.7' stroke='%23ffd1d6' stroke-width='1.4' stroke-linecap='round'/%3E %3Cpath d='M17.5 15 Q22 2 34 3 Q42 4 45 11 Q46 14 43 15 Q36 11 31 13 Q23 16 17.5 15 Z' fill='%23ff5d6c'/%3E %3Crect x='15' y='12.5' width='29' height='6' rx='3' fill='%23ffffff'/%3E %3Ccircle cx='44.5' cy='8.5' r='3.6' fill='%23ffffff'/%3E %3Ccircle cx='23.5' cy='23.5' r='1.5' fill='%232b2b2b'/%3E%3Ccircle cx='32.5' cy='23.5' r='1.5' fill='%232b2b2b'/%3E %3Cpath d='M25.8 25.5 L30.2 25.5 L28 29.5 Z' fill='%23fb923c'/%3E %3Cpath d='M24 31 Q28 33.6 32 31' fill='none' stroke='%232b2b2b' stroke-width='1.3' stroke-linecap='round'/%3E %3Cellipse cx='19.5' cy='27.5' rx='2.6' ry='1.6' fill='%23ff9fb2' opacity='0.85'/%3E%3Cellipse cx='36.5' cy='27.5' rx='2.6' ry='1.6' fill='%23ff9fb2' opacity='0.85'/%3E %3Ccircle cx='28' cy='45' r='1.4' fill='%232b2b2b'/%3E%3Ccircle cx='28' cy='51' r='1.4' fill='%232b2b2b'/%3E %3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: left clamp(3px, 1vw, 18px) bottom 1px, right clamp(3px, 1vw, 18px) bottom 2px;
+		background-size: auto clamp(30px, 8.6vw, 60px), auto clamp(28px, 8vw, 57px);
+		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+	}
+
+	/* 4) 雪堆边: 标题区下沿一层白雪堆。三种大小的雪团用不同间距错落叠加, 避免规则重复感 */
+	:where(html.theme-xmas) #siteHeader::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -1px;
+		height: 12px;
+		pointer-events: none;
+		background-image:
+			radial-gradient(circle at 13px 13px, #ffffff 9.5px, rgba(255, 255, 255, 0) 10px),
+			radial-gradient(circle at 9px 14px, #ffffff 8px, rgba(255, 255, 255, 0) 8.5px),
+			radial-gradient(circle at 4px 15px, #ffffff 7px, rgba(255, 255, 255, 0) 7.5px);
+		background-size: 29px 12px, 19px 12px, 13px 12px;
+		background-position: 0 0, 7px 0, 3px 0;
+		background-repeat: repeat-x;
+		filter: drop-shadow(0 1.5px 1.5px rgba(15, 76, 92, 0.28));   /* 雪堆投影: 用背景青蓝灰, 保持不变 */
+	}
+
+	/* 6) 主题色 (松绿系): 页面上所有 indigo、blue 系工具类 (含 hover、focus 变体) 由脚本改写 Tailwind 调色板换色;
+	   这里覆盖主样式、内联 SVG 里写死的靛蓝色值 */
+	/* ◆ 主题色配置: 绝大多数文字颜色走脚本里的 PALETTE(见下方脚本注释速查);
+	   这几个变量只管样式表里写死的地方 —— 600=图标/描边/勾选框等点缀, 700=卡片数值/文字阴影 */
+	html.theme-xmas { --xa-50: #effaf4; --xa-100: #d7f3e6; --xa-200: #b2e7d1; --xa-600: #0a6b52; --xa-700: #08503d; }
+	/* 黑夜模式下的主题色档位 (与上方脚本 PALETTE 一致: 文字取 200/300/400 浅档, --ac-rgb = 500 档三元组), 只在 <html> 带 night 类时被用到 */
+	html.theme-xmas { --ac-rgb: 14 125 95; --ac-t700: #b2e7d1; --ac-t600: #84d8ba; --ac-t500: #84d8ba; --ac-t400: #4fc39d; }
+	:where(html.theme-xmas) .weight-input::placeholder { color: #7cc9a9; }   /* 占位提示字: 比正文浅两档, 太浅时加深(往 #7cc9a9 方向) */
+	:where(html.theme-xmas) .horizontal-input-group label { color: var(--xa-600); }
+	:where(html.theme-xmas) .star-filled { color: var(--xa-700); }
+	:where(html.theme-xmas) .combat-card { border-color: var(--xa-200); }
+	:where(html.theme-xmas) .combat-card-head { background-image: linear-gradient(135deg, var(--xa-600), #12806a); }
+	:where(html.theme-xmas) .combat-card-body { color: var(--xa-700); }
+	:where(html.theme-xmas) .combat-detail-pop { border-color: var(--xa-200); }
+	:where(html.theme-xmas) .price-card-3d {
+		border-color: var(--xa-200);
+		box-shadow: 0 3px 0 0 var(--xa-200), 0 2px 6px rgba(10, 107, 82, 0.08), 0 8px 18px rgba(10, 107, 82, 0.16);
+	}
+	:where(html.theme-xmas) .attack-gauge-dot { background: var(--xa-600); }
+	:where(html.theme-xmas) .attack-gauge-track.gauge-idle { background: repeating-linear-gradient(-45deg, var(--xa-200) 0 5px, var(--xa-50) 5px 10px); }
+	:where(html.theme-xmas) .btn-outline { border-color: rgba(10, 107, 82, 0.35) !important; }
+	:where(html.theme-xmas) .btn-outline:hover { border-color: rgba(10, 107, 82, 0.65) !important; }
+	:where(html.theme-xmas) .btn-outline.border-indigo-100 { border-color: var(--xa-100) !important; }
+	/* 圆圈问号: 内联 SVG 的描边与问号点 */
+	:where(html.theme-xmas) .input-hint-q circle[stroke], :where(html.theme-xmas) .input-hint-q path[stroke] { stroke: var(--xa-600); }
+	:where(html.theme-xmas) .input-hint-q circle[fill] { fill: var(--xa-600); }
+	/* 勾选框的"勾": 原生控件, 用 accent-color 指定选中色 */
+	:where(html.theme-xmas) input[type="checkbox"] { accent-color: var(--xa-600); }
+	/* 列表滚动条 (原为淡蓝) → 淡绿 */
+	:where(html.theme-xmas) .scroll-content::-webkit-scrollbar-track { background: #e3f4ec; }
+	:where(html.theme-xmas) .scroll-content::-webkit-scrollbar-thumb { background: #7ab89e; }
+	/* 攻击卡标题文字的靛蓝阴影 → 深绿阴影 (透明白字在深绿渐变上, 阴影加深到 0.45 增强立体感) */
+	:where(html.theme-xmas) .combat-head-scale { text-shadow: 0 1px 2px rgba(8, 80, 61, 0.45); }
+	/* 突变闪现高亮的靛蓝光晕 → 松绿光晕 (关键帧名加 Xmas 后缀, 见本规则之后的 .tag-flash 规则) */
+	@keyframes tagFlashXmas {
+		0% { box-shadow: 0 0 0 2px rgba(10, 107, 82, 0.95), 0 0 14px 2px rgba(10, 107, 82, 0.70), 0 2px 6px rgba(0, 0, 0, 0.20); }
+		60% { box-shadow: 0 0 0 2px rgba(10, 107, 82, 0.80), 0 0 10px 1px rgba(10, 107, 82, 0.45), 0 2px 5px rgba(0, 0, 0, 0.15); }
+		100% { box-shadow: 0 0 0 0 rgba(10, 107, 82, 0), 0 0 0 0 rgba(10, 107, 82, 0), 0 0 0 rgba(0, 0, 0, 0); }
+	}
+/* 主题里的关键帧名为 tagFlashXmas (与经典主题的 tagFlash 分开, 两个文件常驻也不会互相覆盖); 只在本主题下挂到 .tag-flash 上, 停用后自动用回原定义 */
+:where(html.theme-xmas) .tag-flash { animation: tagFlashXmas 1.8s ease-in-out; }
+
+	/* 价格: 配合金色果实币图标, 改用暖金色 */
+	:where(html.theme-xmas) #priceText { color: #b45309; }
+
+	/* 7) 飘雪: 雪花由下方脚本逐片随机生成 (大小/速度/透明度/起点/摇摆/漂移各不相同), 这里只定义运动方式。
+	   外层负责下落 (含少量整体横向漂移), 内层负责左右摇摆; xc 为少量缓慢旋转的大雪花晶片 */
+	:where(html.theme-xmas) .xf {
+		position: absolute;
+		top: -16px;
+		left: var(--x);
+		width: var(--s);
+		height: var(--s);
+		opacity: 0;
+		/* 下落 + 摇摆合在同一个元素上: 分别动 transform 与 translate (都是只走合成器的属性), 每片雪花只占一个合成层 ——
+		   比原先"外层下落、内层摇摆"的嵌套写法少一半图层, 观感相同 */
+		animation: xmasFall var(--d) linear var(--dl) infinite, xmasSway var(--sw) ease-in-out var(--sdl) infinite alternate;
+	}
+	:where(html.theme-xmas) .xf > i {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		background: radial-gradient(circle, #ffffff 52%, rgba(255, 255, 255, 0) 74%);
+	}
+	:where(html.theme-xmas) .xf.xc { animation-name: xmasFall; }   /* 雪花晶片不摇摆 (改为自转, 见下), 只保留下落 */
+	:where(html.theme-xmas) .xf.xc > i {
+		border-radius: 0;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E %3Cg stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'%3E %3Cpath d='M12 2v20M3.4 7l17.2 10M3.4 17L20.6 7'/%3E %3Cpath d='M9.2 4.2 12 7l2.8-2.8M9.2 19.8 12 17l2.8 2.8M3.3 11.2l3.8-1 1-3.8M17 17.6l-1-3.8 3.8-1M3.3 12.8l3.8 1 1 3.8M17 6.4l-1 3.8 3.8 1'/%3E %3C/g%3E%3C/svg%3E") center / contain no-repeat;
+		animation: xmasSpin var(--sw) linear var(--sdl) infinite;
+	}
+	@keyframes xmasFall {
+		0% { transform: translate3d(0, 0, 0); opacity: 0; }
+		7% { opacity: var(--o); }
+		93% { opacity: var(--o); }
+		100% { transform: translate3d(var(--g), var(--h), 0); opacity: 0; }
+	}
+	@keyframes xmasSway {
+		from { translate: calc(-1 * var(--dx)) 0; }   /* translate 属性 (与下落的 transform 互不覆盖) */
+		to { translate: var(--dx) 0; }
+	}
+	@keyframes xmasSpin {
+		to { transform: rotate(360deg); }
+	}

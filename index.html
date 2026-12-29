@@ -49,7 +49,8 @@
 								.scroll-content::-webkit-scrollbar-track { background: #e0e8f0; border-radius: 3px; }
 								.scroll-content::-webkit-scrollbar-thumb { background: #8aacc9; border-radius: 3px; }
 
-								.tag-transition { transition: all 0.2s ease; }
+								/* 胶囊悬停: 只过渡位移 (transform, 合成器属性); 阴影直接切换, 不逐帧重绘 */
+								.tag-transition { transition: transform 0.18s ease; }
 
 								/* 突变切换瞬态高亮: 亮白描边 + 靛蓝柔光突然亮起后渐渐淡出恢复原样式, 已选区胶囊与列表胶囊共用同一动画 */
 								@keyframes tagFlash {
@@ -67,18 +68,50 @@
 									100% { opacity: 1; transform: translateY(0) scale(1); }
 								}
 								.crop-card-anim { animation: cropPopIn .46s cubic-bezier(.4,0,.2,1) both; }
+								/* ========== 作物卡片滚动显现 ==========
+								   卡片进入列表可视区 (下沿外扩 48px 缓冲, 避免快速滑动时看到空白) 时才"显现"并播放入场动画, 由脚本的 revealCard()/revealBatch() 用
+								   IntersectionObserver 驱动; 未显现期间只把透明度置 0 —— 占位不变, 列表高度与滚动位置的保存/恢复都不受影响。
+								   已显现的卡片 (带 data-rv 标记) 不再隐藏, 滚出后滚回也不重播 */
+								[data-crop-card]:not([data-rv]) { opacity: 0; }
 								/* 不再常驻 will-change: 几十张卡片各占一层合成层会拖慢滚动与抽屉过渡, transform/opacity 动画浏览器本就会自动提升 */
 								/* 抽屉过渡GPU提示: 仅在过渡进行期间由 x-transition 类挂载(过渡结束随类移除, 零常驻开销), 抽屉提前提升为合成层, 滑升/收回不掉帧 */
 								.drawer-gpu { will-change: transform; }
-								/* 尊重系统「减弱动态效果」偏好 */
+								/* ========== 减少动态效果 (尊重系统「减弱动态效果」偏好 + 左侧菜单"减少动态效果"开关) ==========
+								   <html> 上的 reduce-motion 类由页首的 FarmMotion 统一挂: 系统"减弱动态效果"偏好生效、且访客没有手动拨过开关, 或访客手动打开开关, 二者任一即挂;
+								   手动拨过则以手动值为准 (手动关闭时即使系统开启了"减弱动态效果"也照常播动效)。脚本侧的对应判断统一走 reduceMotionNow()。
+								   下面两段规则完全相同: 第一段 (html:not(.fm)) 只在页首脚本不可用时兜底 (FarmMotion 正常运行时会给 <html> 挂 fm 类, 这段即不生效, 全听第二段的类) */
 								@media (prefers-reduced-motion: reduce) {
-												.crop-card-anim { animation: none; }
-												.calc-drawer { transition: none !important; }
-												.attack-gauge-dot { transition: none !important; }
-									.fb-enter, .fb-leave { transition: none !important; }   /* 悬浮栏显隐 */
-									.floating-bar-btn { transition: none !important; }   /* 按压/回弹 */
-									.floating-bar-btn.fb-on > svg, .floating-bar-btn.fb-on > img { animation: none !important; }   /* 选中图标回弹 */
+									html:not(.fm) .crop-card-anim { animation: none; }   /* 卡片入场动画 */
+									html:not(.fm) [data-crop-card]:not([data-rv]) { opacity: 1; }   /* 尚未"滚动显现"的卡片直接可见 (不隐藏) */
+									html:not(.fm) .calc-drawer { transition: none !important; }   /* 计算抽屉滑升/收回 */
+									html:not(.fm) .attack-gauge-dot { transition: none !important; }   /* 数轴圆点 */
+									html:not(.fm) .fb-enter, html:not(.fm) .fb-leave { transition: none !important; }   /* 悬浮栏显隐 */
+									html:not(.fm) .floating-bar-btn { transition: none !important; }   /* 悬浮栏按钮按压/回弹 */
+									html:not(.fm) .floating-bar-btn.fb-on > svg, html:not(.fm) .floating-bar-btn.fb-on > img { animation: none !important; }   /* 悬浮栏选中图标回弹 */
+									html:not(.fm) .star { animation: none !important; }   /* 星星闪烁 */
+									html:not(.fm) .xf, html:not(.fm) .xf > i { animation: none !important; }   /* 节日主题飘雪 */
+									html:not(.fm) .tag-flash { animation: none !important; }   /* 突变切换瞬态高亮 */
+									html:not(.fm) [data-bump="up"], html:not(.fm) [data-bump="down"] { animation: none; }   /* 价格数字顶动 */
+									html:not(.fm) .price-delta-up, html:not(.fm) .price-delta-down { animation: none; }   /* 价格增减飘字 (基态 opacity:0, 即不显示) */
+									/* 通配: 其余所有过渡/动画时长压到 0.01ms (直接到位, 不逐帧播); 不写 0 是为了过渡结束事件照常触发 (Alpine 的 x-transition 靠它收尾) */
+									html:not(.fm) *, html:not(.fm) *::before, html:not(.fm) *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
 								}
+
+								/* 生效段: <html> 上的 reduce-motion 类 (规则同上) */
+								html.reduce-motion .crop-card-anim { animation: none; }   /* 卡片入场动画 */
+								html.reduce-motion [data-crop-card]:not([data-rv]) { opacity: 1; }   /* 尚未"滚动显现"的卡片直接可见 (不隐藏) */
+								html.reduce-motion .calc-drawer { transition: none !important; }   /* 计算抽屉滑升/收回 */
+								html.reduce-motion .attack-gauge-dot { transition: none !important; }   /* 数轴圆点 */
+								html.reduce-motion .fb-enter, html.reduce-motion .fb-leave { transition: none !important; }   /* 悬浮栏显隐 */
+								html.reduce-motion .floating-bar-btn { transition: none !important; }   /* 悬浮栏按钮按压/回弹 */
+								html.reduce-motion .floating-bar-btn.fb-on > svg, html.reduce-motion .floating-bar-btn.fb-on > img { animation: none !important; }   /* 悬浮栏选中图标回弹 */
+								html.reduce-motion .star { animation: none !important; }   /* 星星闪烁 */
+								html.reduce-motion .xf, html.reduce-motion .xf > i { animation: none !important; }   /* 节日主题飘雪 */
+								html.reduce-motion .tag-flash { animation: none !important; }   /* 突变切换瞬态高亮 */
+								html.reduce-motion [data-bump="up"], html.reduce-motion [data-bump="down"] { animation: none; }   /* 价格数字顶动 */
+								html.reduce-motion .price-delta-up, html.reduce-motion .price-delta-down { animation: none; }   /* 价格增减飘字 (基态 opacity:0, 即不显示) */
+								/* 通配: 其余所有过渡/动画时长压到 0.01ms (直接到位, 不逐帧播); 不写 0 是为了过渡结束事件照常触发 (Alpine 的 x-transition 靠它收尾) */
+								html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
 
 								/* 计算页抽屉过渡: 价格卡/突变区/战斗提示块绑定相同的 x-transition —— 进入延迟150ms(等列表淡出)后自底部滑升,
 								   返回时下滑收回, 列表/操作行延后240ms淡入进场; 进入时底部备案区(星夜)淡出暂隐(200ms, z 暂降防穿模, 仅透明度占位不变), 结束后淡入恢复(300ms); 退出时瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显; .calc-drawer 供"减弱动态效果"偏好禁用过渡 */
@@ -414,6 +447,119 @@
 								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + (栏距底距离 - 备案区高, 负值按 0) + 12px 留白 ——
 								   列表底边落在钉住的备案区顶面上, 悬浮栏盖住列表底部这么多; 预留后最后一行作物能滚到悬浮栏上方 */
 								.crop-list-tail { padding-bottom: calc(var(--fb-btn) + var(--fb-pad) * 2 + max(var(--fb-bottom) - var(--site-footer-h, 38px), 0px) + 12px + env(safe-area-inset-bottom, 0px)); }
+								/* ========== 黑夜模式 (左侧菜单底部"白天/黑夜模式"开关) ==========
+								   给 <html> 挂 night 类 (页首 FarmMotion.setNight), 把"当前主题的底色"换成深色 —— 页面外底 / 内容区 / 卡片面板 / 输入框 / 文字 / 边框;
+								   主题色 (indigo 系, 由当前主题的调色板决定) 不变, 只把主题色的文字档换成浅色 (见 :root 的 --ac-*)。
+								   ◆ 可调参数集中在下面 html.night 的变量里; 其后的覆盖规则按"类名"命中 (bg-white / text-gray-700 ...), 所以 modals.js 等动态插入的
+									 内容里用到同样的类名也会一起变深色。白天模式 (不挂 night 类) 时这些规则全不生效 */
+								/* 主题色的"黑夜档": 700 档文字 → 靛蓝 200, 600/500 档 → 300, 400 档 → 400 (原图标色); --ac-rgb = 500 档的三元组, 用来调半透明底/边。
+   ◆ 节日主题在自己的样式块里改写这组变量; 新增主题时照做即可, 不写则沿用这里的靛蓝 */
+								:root { --ac-rgb: 99 102 241; --ac-t700: #c7d2fe; --ac-t600: #a5b4fc; --ac-t500: #a5b4fc; --ac-t400: #818cf8; }
+								html.night {
+									--n-bg: #111a2b;           /* 内容区底色 (.content-bg / bg-[#fefef7]) */
+									--n-panel-rgb: 31 42 63;    /* 面板/卡片/输入框底 (bg-white 全系) —— 三元组, 配合透明度变体 */
+									--n-panel-2: #182237;       /* 次一级面板 (bg-gray-50: 历史条目/底栏) */
+									--n-panel-3: #223049;       /* bg-gray-100 */
+									--n-hover: #2b3b57;         /* 悬停底 (hover:bg-white) */
+									--n-line: #2b3850;          /* 浅分隔线 (border-gray-100 / border-blue-100) */
+									--n-line-2: #34445f;        /* 边框 (border-gray-200 / border-blue-200) */
+									--n-t800: #e2e8f0;          /* 文字 800/900/950 档 */
+									--n-t700: #cbd5e1;          /*      700 档 */
+									--n-t600: #a3b0c4;          /*      600 档 */
+									--n-t500: #94a3b8;          /*      500 档 */
+									--n-t400: #7c8aa3;          /*      400 档 */
+									--n-t300: #64748b;          /*      300 档 */
+									color-scheme: dark;         /* 表单控件/滚动条按深色绘制 (输入框默认字色随之变浅) */
+								}
+								html.night body { background-image: linear-gradient(to bottom right, #1b2438, #101827); color: var(--n-t700); }   /* 页面外底 (深蓝夜色; 节日主题在自己的样式块里另定) */
+								html.night .content-bg, html.night .bg-\[\#fefef7\] { background-color: var(--n-bg); }   /* 内容区 / 吸顶的价格卡与列表标题行底色 */
+								html.night .page-shell { box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08); }   /* 页面轮廓投影与描边 */
+								/* 面板: bg-white 全系 (含透明度变体) 与悬停 */
+								html.night .bg-white { background-color: rgb(var(--n-panel-rgb) / 1); }
+								html.night .bg-white\/50 { background-color: rgb(var(--n-panel-rgb) / 0.5); }
+								html.night .bg-white\/60 { background-color: rgb(var(--n-panel-rgb) / 0.60); }
+								html.night .bg-white\/70 { background-color: rgb(var(--n-panel-rgb) / 0.70); }
+								html.night .bg-white\/80 { background-color: rgb(var(--n-panel-rgb) / 0.80); }
+								html.night .bg-white\/90 { background-color: rgb(var(--n-panel-rgb) / 0.90); }
+								html.night .bg-white\/95 { background-color: rgb(var(--n-panel-rgb) / 0.95); }
+								html.night .hover\:bg-white:hover { background-color: var(--n-hover); }
+								/* 中性色 gray / slate 系全档位: 文字 → 浅色, 浅底 → 深色面板, 边框 → 深线 (含 hover 变体) */
+								html.night .text-gray-300 { color: var(--n-t300); }  html.night .hover\:text-gray-300:hover { color: var(--n-t300); }  html.night .text-gray-400 { color: var(--n-t400); }
+								html.night .hover\:text-gray-400:hover { color: var(--n-t400); }  html.night .text-gray-500 { color: var(--n-t500); }  html.night .hover\:text-gray-500:hover { color: var(--n-t500); }
+								html.night .text-gray-600 { color: var(--n-t600); }  html.night .hover\:text-gray-600:hover { color: var(--n-t600); }  html.night .text-gray-700 { color: var(--n-t700); }
+								html.night .hover\:text-gray-700:hover { color: var(--n-t700); }  html.night .text-gray-800 { color: var(--n-t800); }  html.night .hover\:text-gray-800:hover { color: var(--n-t800); }
+								html.night .text-gray-900 { color: var(--n-t800); }  html.night .hover\:text-gray-900:hover { color: var(--n-t800); }  html.night .text-gray-950 { color: var(--n-t800); }
+								html.night .hover\:text-gray-950:hover { color: var(--n-t800); }  html.night .bg-gray-50 { background-color: var(--n-panel-2); }  html.night .hover\:bg-gray-50:hover { background-color: var(--n-panel-2); }
+								html.night .bg-gray-100 { background-color: var(--n-panel-3); }  html.night .hover\:bg-gray-100:hover { background-color: var(--n-panel-3); }  html.night .bg-gray-200 { background-color: var(--n-line-2); }
+								html.night .hover\:bg-gray-200:hover { background-color: var(--n-line-2); }  html.night .bg-gray-300 { background-color: #4b5b78; }  html.night .hover\:bg-gray-300:hover { background-color: #4b5b78; }
+								html.night .border-gray-100 { border-color: var(--n-line); }
+								html.night .border-gray-200 { border-color: var(--n-line-2); }
+								html.night .border-gray-300 { border-color: var(--n-line-2); }
+								html.night .border-gray-400 { border-color: var(--n-line-2); }
+								html.night .text-slate-300 { color: var(--n-t300); }  html.night .hover\:text-slate-300:hover { color: var(--n-t300); }  html.night .text-slate-400 { color: var(--n-t400); }
+								html.night .hover\:text-slate-400:hover { color: var(--n-t400); }  html.night .text-slate-500 { color: var(--n-t500); }  html.night .hover\:text-slate-500:hover { color: var(--n-t500); }
+								html.night .text-slate-600 { color: var(--n-t600); }  html.night .hover\:text-slate-600:hover { color: var(--n-t600); }  html.night .text-slate-700 { color: var(--n-t700); }
+								html.night .hover\:text-slate-700:hover { color: var(--n-t700); }  html.night .text-slate-800 { color: var(--n-t800); }  html.night .hover\:text-slate-800:hover { color: var(--n-t800); }
+								html.night .text-slate-900 { color: var(--n-t800); }  html.night .hover\:text-slate-900:hover { color: var(--n-t800); }  html.night .text-slate-950 { color: var(--n-t800); }
+								html.night .hover\:text-slate-950:hover { color: var(--n-t800); }  html.night .bg-slate-50 { background-color: var(--n-panel-2); }  html.night .hover\:bg-slate-50:hover { background-color: var(--n-panel-2); }
+								html.night .bg-slate-100 { background-color: var(--n-panel-3); }  html.night .hover\:bg-slate-100:hover { background-color: var(--n-panel-3); }  html.night .bg-slate-200 { background-color: var(--n-line-2); }
+								html.night .hover\:bg-slate-200:hover { background-color: var(--n-line-2); }  html.night .bg-slate-300 { background-color: #4b5b78; }  html.night .hover\:bg-slate-300:hover { background-color: #4b5b78; }
+								html.night .border-slate-100 { border-color: var(--n-line); }
+								html.night .border-slate-200 { border-color: var(--n-line-2); }
+								html.night .border-slate-300 { border-color: var(--n-line-2); }
+								html.night .border-slate-400 { border-color: var(--n-line-2); }
+								/* 主题色 (indigo 系; 节日主题即其松绿系): 文字换浅档, 浅底/边框换成半透明主题色; 深底按钮 (bg-indigo-500/600 + 白字) 不动 */
+								html.night .text-indigo-400 { color: var(--ac-t400); }
+								html.night .text-indigo-500 { color: var(--ac-t500); }
+								html.night .text-indigo-600 { color: var(--ac-t600); }
+								html.night .text-indigo-700 { color: var(--ac-t700); }
+								html.night .hover\:text-indigo-600:hover { color: var(--ac-t700); }
+								html.night .hover\:text-indigo-700:hover { color: var(--ac-t700); }
+								html.night .bg-indigo-50 { background-color: rgb(var(--ac-rgb) / 0.14); }
+								html.night .bg-indigo-100 { background-color: rgb(var(--ac-rgb) / 0.22); }
+								html.night .bg-indigo-200 { background-color: rgb(var(--ac-rgb) / 0.3); }
+								html.night .hover\:bg-indigo-50:hover { background-color: rgb(var(--ac-rgb) / 0.2); }
+								html.night .hover\:bg-indigo-100:hover { background-color: rgb(var(--ac-rgb) / 0.28); }
+								html.night .hover\:bg-indigo-200:hover { background-color: rgb(var(--ac-rgb) / 0.36); }
+								html.night .border-indigo-100 { border-color: rgb(var(--ac-rgb) / 0.22); }
+								html.night .border-indigo-200 { border-color: rgb(var(--ac-rgb) / 0.34); }
+								html.night .border-indigo-300 { border-color: rgb(var(--ac-rgb) / 0.48); }
+								/* 提示色 (琥珀 / 玫红) 与中性边框: 底色压暗、文字提亮 */
+								html.night .bg-amber-50 { background-color: rgb(245 158 11 / 0.16); }
+								html.night .hover\:bg-amber-50:hover { background-color: rgb(245 158 11 / 0.24); }
+								html.night .bg-rose-50 { background-color: rgb(244 63 94 / 0.16); }
+								html.night .hover\:bg-rose-50:hover { background-color: rgb(244 63 94 / 0.24); }
+								html.night .border-amber-200 { border-color: rgb(245 158 11 / 0.45); }
+								html.night .border-rose-200 { border-color: rgb(244 63 94 / 0.45); }
+								html.night .text-amber-600 { color: #fcd34d; }
+								html.night .text-amber-700 { color: #fcd34d; }
+								html.night .text-amber-800 { color: #fbbf24; }
+								html.night .text-rose-500 { color: #fb7185; }
+								html.night .text-rose-600 { color: #fb7185; }
+								html.night .hover\:text-rose-500:hover { color: #fb7185; }
+								html.night .hover\:text-rose-700:hover { color: #fb7185; }
+								html.night .border-blue-100 { border-color: var(--n-line); }
+								html.night .border-blue-200 { border-color: var(--n-line-2); }
+								/* 样式表里写死的浅色 (作战卡 / 数轴 / 明细弹层 / 价格卡 / 按钮轮廓 / 滚动条 / 搜索占位字) */
+								html.night .combat-card { background: var(--n-panel-2); border-color: rgb(var(--ac-rgb) / 0.35); }
+								html.night .combat-card-body { background: var(--n-panel-2); color: var(--ac-t600); }
+								html.night .combat-detail-pop { background: var(--n-bg); color: var(--n-t700); border-color: var(--n-line-2); }
+								html.night .combat-detail-label { color: var(--n-t500); }
+								html.night .combat-detail-value { color: var(--n-t800); }
+								html.night .combat-detail-row + .combat-detail-row { border-top-color: var(--n-line); }
+								html.night .attack-gauge-track { background: var(--n-line-2); }
+								html.night .attack-gauge-side, html.night .attack-gauge-labels, html.night .cooldown-range-side { color: var(--n-t500); }
+								html.night .attack-gauge-dot { border-color: #e2e8f0; }
+								html.night .attack-gauge-track.gauge-idle { background: repeating-linear-gradient(-45deg, rgb(var(--ac-rgb) / 0.4) 0 5px, rgb(var(--ac-rgb) / 0.12) 5px 10px); }
+								html.night .price-card-3d { border-color: rgb(var(--ac-rgb) / 0.3); box-shadow: 0 3px 0 0 rgb(var(--ac-rgb) / 0.3), 0 2px 6px rgba(0, 0, 0, 0.25), 0 8px 18px rgba(0, 0, 0, 0.35); }
+								html.night .btn-outline { border-color: rgb(var(--ac-rgb) / 0.5) !important; box-shadow: none; }
+								html.night .btn-outline:hover { border-color: rgb(var(--ac-rgb) / 0.8) !important; box-shadow: none; }
+								html.night .search-input::placeholder { color: var(--n-t400); }
+								html.night .price-delta-down { background: rgba(225, 29, 72, 0.3); }
+								html.night .price-delta-up { color: #4fc39d; background: rgba(79, 195, 157, 0.18); }
+								html.night .scroll-content::-webkit-scrollbar-track { background: #1b2436; }
+								html.night .scroll-content::-webkit-scrollbar-thumb { background: #3b4a66; }
+								html.night input { color: var(--n-t800); }   /* 深色输入框里的字 (输入框自身不带文字色类) */
 
 				</style>
 <script>
@@ -460,11 +606,51 @@
 	};
 </script>
 
+
+<script>
+	// ==================== 显示偏好: 黑夜模式 / 减少动态效果 ====================
+	// 两项都是访客的本地偏好 (localStorage), 与主题 (SiteThemes) 互不干扰, 可任意组合:
+	//   · 黑夜模式   : 给 <html> 挂 night 类 —— 把"当前主题的底色" (页面外底 / 内容区 / 卡片面板 / 文字 / 边框) 换成深色, 主题色不变 (见样式表 html.night 一段)
+	//   · 减少动态效果: 给 <html> 挂 reduce-motion 类 —— 关闭卡片入场、飘雪、闪烁等动画与过渡。未手动拨过时跟随系统"减弱动态效果"偏好;
+	//                  在左侧菜单里拨动开关后以手动值为准 (本地保存), 再拨回去即按另一档生效
+	// 样式表与脚本里所有"是否减少动态效果"的判断统一读 FarmMotion.reduce (实时值); 偏好变化经 FarmMotion.onChange 通知各处 (节日主题据此停/启飘雪)
+	var FarmMotion = (function () {
+		var doc = document.documentElement;
+		var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+		var listeners = [];
+		doc.classList.add('fm');   // 标记"页首脚本可用": 样式表里按系统偏好的兜底段 (html:not(.fm)) 据此让位给下面按偏好挂的类
+		var pref = {
+			nightKey: 'farmNightMode',        // ← localStorage 键名 (黑夜模式)
+			reduceKey: 'farmReduceMotion',    // ← localStorage 键名 (减少动态效果的手动值)
+			night: false,                     // 当前是否黑夜模式
+			manualReduce: null,               // 减少动态效果的手动值: null = 跟随系统; true / false = 手动指定
+			read: function (key) { try { var v = localStorage.getItem(key); return v === null ? null : v === '1'; } catch (e) { return null; } },
+			write: function (key, on) { try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {} },
+			get sysReduce() { return !!(mq && mq.matches); },                               // 系统"减弱动态效果"偏好
+			get reduce() { return this.manualReduce === null ? this.sysReduce : this.manualReduce; },   // 生效值: 手动优先, 否则跟随系统
+			info: function () { return { reduce: this.reduce, sys: this.sysReduce, manual: this.manualReduce, night: this.night }; },
+			apply: function () { doc.classList.toggle('reduce-motion', this.reduce); doc.classList.toggle('night', this.night); },
+			fire: function () { var info = this.info(); for (var i = 0; i < listeners.length; i++) { try { listeners[i](info); } catch (e) {} } },
+			setNight: function (on) { on = !!on; if (this.night === on) return; this.night = on; this.write(this.nightKey, on); this.apply(); this.fire(); },
+			setManualReduce: function (on) { this.manualReduce = !!on; this.write(this.reduceKey, this.manualReduce); this.apply(); this.fire(); },
+			onChange: function (fn) { listeners.push(fn); }
+		};
+		// 页面打开时: 沿用访客上次的选择 (黑夜模式默认关闭; 减少动态效果未手动拨过时跟随系统)。本脚本在 <head> 里同步执行, 首屏即按偏好挂类, 不闪一下白天样式
+		pref.night = pref.read(pref.nightKey) === true;
+		var saved = pref.read(pref.reduceKey);
+		pref.manualReduce = saved === null ? null : saved;
+		pref.apply();
+		var onSys = function () { pref.apply(); pref.fire(); };   // 系统偏好变化 (未手动指定时生效)
+		if (mq && mq.addEventListener) mq.addEventListener('change', onSys);
+		else if (mq && mq.addListener) mq.addListener(onSys);   // 旧浏览器
+		return pref;
+	})();
+</script>
 <!-- ==================== 【节日主题背景 · 圣蛋】整块开始 ====================
 	· 作用范围: ①「页面顶部标题区」(#siteHeader) 与「底部星夜流星备案区」(#siteFooter) 的背景;
 	            ②全站主题色 (价格、圆圈问号、各子标题、按钮、输入框等靛蓝系配色 → 圣诞松绿系)。
 	            标题文字、备案文字/图标、流星全部原样保留
-	· 切换主题: 左侧滑出菜单的"主题"项可在「经典主题」与本主题之间切换, 访客的选择保存在其本地
+	· 切换主题: 左侧滑出菜单"显示偏好"区的"切换主题"下拉可在各主题之间切换, 访客的选择保存在其本地
 	· 恢复默认 (星空背景 + 原靛蓝主题色):
 	  - 只让没切换过主题的访客默认看到经典主题: 把下方脚本里的 XMAS_ON 改成 false
 	    (已在菜单里选过"圣诞主题"的访客仍沿用其保存的选择)
@@ -540,6 +726,13 @@ body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #d7f
    ◆ 可调: 数值越小按钮越贴近撕纸线 —— 0 = 直接贴住纸带, 0.25rem = 4px, 0.5rem = 8px;
      原值 1rem = 16px (手机) / 1.5rem = 24px (电脑)。计算页的价格卡同用这处内距, 会一并上移 */
 div.content-bg { padding-top: 0.1rem; }
+/* 黑夜模式适配 (左侧菜单底部"白天/黑夜"开关; <html> 带 night 类时生效, 白天模式不受影响):
+   页面外底换成深松绿夜色; 撕纸线与两端纸边换成深色纸 —— 缺口处仍然什么都没画, 透出的是深色页面外底 (保持"透明"); 价格文字换更亮的金 */
+html.night body.bg-gradient-to-br { background-image: linear-gradient(to bottom right, #0e2a24, #0a1d19); }
+html.night #siteHeader { border-bottom-color: var(--n-bg); }
+html.night #tearStrip { background-image: repeating-linear-gradient(90deg, #3f5550 0 6px, rgba(0, 0, 0, 0) 6px 11px), linear-gradient(var(--n-bg), var(--n-bg)); }
+html.night #tearStrip .tear-cap { background: var(--n-bg); }
+html.night #priceText { color: #fbbf24; }
 
 	/* 2) 标题区主角: 左边笑脸圣诞树 + 右边小雪人。手机到电脑都显示, 尺寸随屏宽缩放 (手机上小而完整) */
 	#siteHeader::before {
@@ -578,6 +771,8 @@ div.content-bg { padding-top: 0.1rem; }
 	/* ◆ 主题色配置: 绝大多数文字颜色走脚本里的 PALETTE(见下方脚本注释速查);
 	   这几个变量只管样式表里写死的地方 —— 600=图标/描边/勾选框等点缀, 700=卡片数值/文字阴影 */
 	:root { --xa-50: #effaf4; --xa-100: #d7f3e6; --xa-200: #b2e7d1; --xa-600: #0a6b52; --xa-700: #08503d; }
+	/* 黑夜模式下的主题色档位 (与上方脚本 PALETTE 一致: 文字取 200/300/400 浅档, --ac-rgb = 500 档三元组), 只在 <html> 带 night 类时被用到 */
+	:root { --ac-rgb: 14 125 95; --ac-t700: #b2e7d1; --ac-t600: #84d8ba; --ac-t500: #84d8ba; --ac-t400: #4fc39d; }
 	.weight-input::placeholder { color: #7cc9a9; }   /* 占位提示字: 比正文浅两档, 太浅时加深(往 #7cc9a9 方向) */
 	.horizontal-input-group label { color: var(--xa-600); }
 	.star-filled { color: var(--xa-700); }
@@ -622,7 +817,9 @@ div.content-bg { padding-top: 0.1rem; }
 		width: var(--s);
 		height: var(--s);
 		opacity: 0;
-		animation: xmasFall var(--d) linear var(--dl) infinite;
+		/* 下落 + 摇摆合在同一个元素上: 分别动 transform 与 translate (都是只走合成器的属性), 每片雪花只占一个合成层 ——
+		   比原先"外层下落、内层摇摆"的嵌套写法少一半图层, 观感相同 */
+		animation: xmasFall var(--d) linear var(--dl) infinite, xmasSway var(--sw) ease-in-out var(--sdl) infinite alternate;
 	}
 	.xf > i {
 		display: block;
@@ -630,8 +827,8 @@ div.content-bg { padding-top: 0.1rem; }
 		height: 100%;
 		border-radius: 50%;
 		background: radial-gradient(circle, #ffffff 52%, rgba(255, 255, 255, 0) 74%);
-		animation: xmasSway var(--sw) ease-in-out var(--sdl) infinite alternate;
 	}
+	.xf.xc { animation-name: xmasFall; }   /* 雪花晶片不摇摆 (改为自转, 见下), 只保留下落 */
 	.xf.xc > i {
 		border-radius: 0;
 		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E %3Cg stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' fill='none'%3E %3Cpath d='M12 2v20M3.4 7l17.2 10M3.4 17L20.6 7'/%3E %3Cpath d='M9.2 4.2 12 7l2.8-2.8M9.2 19.8 12 17l2.8 2.8M3.3 11.2l3.8-1 1-3.8M17 17.6l-1-3.8 3.8-1M3.3 12.8l3.8 1 1 3.8M17 6.4l-1 3.8 3.8 1'/%3E %3C/g%3E%3C/svg%3E") center / contain no-repeat;
@@ -644,8 +841,8 @@ div.content-bg { padding-top: 0.1rem; }
 		100% { transform: translate3d(var(--g), var(--h), 0); opacity: 0; }
 	}
 	@keyframes xmasSway {
-		from { transform: translateX(calc(-1 * var(--dx))); }
-		to { transform: translateX(var(--dx)); }
+		from { translate: calc(-1 * var(--dx)) 0; }   /* translate 属性 (与下落的 transform 互不覆盖) */
+		to { translate: var(--dx) 0; }
 	}
 	@keyframes xmasSpin {
 		to { transform: rotate(360deg); }
@@ -703,6 +900,8 @@ div.content-bg { padding-top: 0.1rem; }
 
 		// ---- 飘雪 ----
 		var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		// 页面的显示偏好助手 (页首 FarmMotion) 存在时读它的实时值 (含左侧菜单"减少动态效果"的手动开关), 否则按系统偏好
+		var reduceOn = function () { return window.FarmMotion ? FarmMotion.reduce : reducedMotion; };
 		var rnd = function (a, b) { return a + Math.random() * (b - a); };
 		var set = function (node, name, value) { node.style.setProperty(name, value); };
 		var snowOn = false;
@@ -732,9 +931,10 @@ div.content-bg { padding-top: 0.1rem; }
 				set(flake, '--g', rnd(-22, 22).toFixed(0) + 'px');
 				set(flake, '--h', height + 'px');
 				var dot = document.createElement('i');
-				set(dot, '--dx', rnd(2, 11).toFixed(1) + 'px');
-				set(dot, '--sw', rnd(1.6, 3.6).toFixed(1) + 's');
-				set(dot, '--sdl', (-rnd(0, 4)).toFixed(1) + 's');
+				// 摇摆参数写在雪花自身 (供 .xf 的 xmasSway; 晶片内层的 xmasSway 自转经继承读取同一组值)
+				set(flake, '--dx', rnd(2, 11).toFixed(1) + 'px');
+				set(flake, '--sw', rnd(1.6, 3.6).toFixed(1) + 's');
+				set(flake, '--sdl', (-rnd(0, 4)).toFixed(1) + 's');
 				flake.appendChild(dot);
 				layer.appendChild(flake);
 			}
@@ -747,8 +947,13 @@ div.content-bg { padding-top: 0.1rem; }
 				layer.appendChild(star);
 			}
 		};
+		// 清掉飘雪与闪烁星星 (主题停用 / 打开"减少动态效果"时)
+		var clear = function () {
+			var nodes = document.querySelectorAll('[data-xmas]');
+			for (var i = nodes.length - 1; i >= 0; i--) { if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]); }
+		};
 		var start = function () {
-			if (!snowOn || reducedMotion) return;
+			if (!snowOn || reduceOn()) return;
 			build(document.getElementById('siteHeader'), 16, 10);
 			build(document.getElementById('siteFooter'), 22, 5);
 		};
@@ -772,9 +977,13 @@ div.content-bg { padding-top: 0.1rem; }
 				if (el) el.disabled = true;
 				restorePalette();
 				snowOn = false;
-				var nodes = document.querySelectorAll('[data-xmas]');
-				for (var i = nodes.length - 1; i >= 0; i--) { if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]); }
+				clear();
 			}
+		});
+		// 页面"减少动态效果"开关 (或系统偏好) 变化: 打开 → 清掉飘雪与星星; 关闭 → 主题启用中则重建
+		if (window.FarmMotion) FarmMotion.onChange(function (info) {
+			if (!info.reduce) start();
+			else { clearTimeout(resizeTimer); clear(); }
 		});
 		// 页面打开时: 沿用访客上次选择的主题; 没有记录时按 XMAS_ON 决定默认主题
 		SiteThemes.init(XMAS_ON ? THEME_ID : '经典主题');
@@ -837,44 +1046,37 @@ div.content-bg { padding-top: 0.1rem; }
 												<!-- 内容区域顶部按钮栏 -->
 												<div class="flex flex-nowrap gap-1.5 mb-2">
 																<button @click="sideMenuOpen = true"
-																				class="relative bg-white/80 backdrop-blur-sm px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
+																				class="relative bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
 																				<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
 																								<path d="M4 6h16M4 12h16M4 18h16"/>
 																				</svg>
 																</button>
-																<button @click="openModal('reminder')" class="bg-white/80 backdrop-blur-sm px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
+																<button @click="openModal('reminder')" class="bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
 																				提醒群
 																</button>
-																<button @click="openModal('accessWays')" class="bg-white/80 backdrop-blur-sm px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
+																<button @click="openModal('accessWays')" class="bg-white/80 px-2.5 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline flex items-center gap-1 whitespace-nowrap">
 																  访问方式
 																</button>
-																<button @click="openModal('support')"  class="relative bg-white/80 backdrop-blur-sm px-3 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
+																<button @click="openModal('support')"  class="relative bg-white/80 px-3 py-1 rounded-lg text-sm text-indigo-700 shadow-sm hover:bg-white hover:shadow-md transition-all btn-outline inline-flex items-center whitespace-nowrap">
 																				请我吃薯片
 																				<img src="img/crops/item_tudou_shupian.png" alt="" style="position:absolute; width:48px; height:48px; border-radius:8px; object-fit:cover; right:-24px; top:60%; transform:translateY(-50%); pointer-events:none;">
 																</button>
 												</div>
 
-												<!-- 左侧滑页: 收纳其余顶部按钮 -->
+												<!-- 左侧滑页: 收纳其余顶部按钮。自上而下三段: ① 原菜单项; ② 显示偏好 (切换主题下拉 + 减少动态效果开关);
+													 ③ 底部用户区 (白天/黑夜模式 · 计算历史)。②③ 与 ① 用分隔线隔开, 不属于普通菜单区域; 屏幕过矮时只有 ① 内部滚动, ②③ 始终可见 -->
 												<div x-show="sideMenuOpen" x-transition.opacity.duration.200ms style="display: none;"
-																<div x-show="sideMenuOpen" x-transition.opacity.duration.200ms style="display: none;"
-																class="fixed inset-0 bg-black/40 z-[46]" @click="sideMenuOpen = false"></div>
+													class="fixed inset-0 bg-black/40 z-[46]" @click="sideMenuOpen = false"></div>
 												<div x-show="sideMenuOpen" style="display: none;"
-																 x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
-																 x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
-																 class="fixed inset-y-0 left-0 w-56 max-w-[70vw] bg-white shadow-2xl z-50 flex flex-col">
-																<div class="px-4 py-3 border-b border-blue-100 flex items-center justify-between">
-																				<span class="font-semibold text-indigo-600 text-sm">开源 | 免费 | 无广告</span>
-																				<button @click="sideMenuOpen = false" class="text-indigo-400 hover:text-indigo-600 text-xl leading-none">&times;</button>
-																</div>
-																<div class="p-3 flex flex-col gap-2">
-																				<button @click="openHistory(); sideMenuOpen = false"
-																						class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">计算历史</button>
-																				<!-- 主题切换: 显示的是点击后可切换到的主题 (主题 id); 未安装其他主题时自动隐藏 -->
-                                         <button type="button" x-cloak x-show="nextSiteThemeId" @click="toggleSiteTheme()"
-																													class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left flex items-center justify-between">
-                                                      <span x-text="nextSiteThemeId"></span>
-																										 <span class="text-[0.65rem] text-indigo-400 flex-shrink-0">切换主题</span>
-																				</button>
+													x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
+													x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="-translate-x-full"
+													class="fixed inset-y-0 left-0 w-56 max-w-[70vw] bg-white shadow-2xl z-50 flex flex-col">
+													<div class="px-4 py-3 border-b border-blue-100 flex items-center justify-between flex-shrink-0">
+														<span class="font-semibold text-indigo-600 text-sm">开源 | 免费 | 无广告</span>
+														<button @click="sideMenuOpen = false" class="text-indigo-400 hover:text-indigo-600 text-xl leading-none">&times;</button>
+													</div>
+													<!-- ① 原菜单项 (屏幕过矮时仅此区内部滚动) -->
+													<div class="p-3 flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto no-scrollbar">
 																				<button @click="openModal('contact'); sideMenuOpen = false"
 																												class="w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">联系作者</button>
 																				<button @click="openModal('disclaimer'); sideMenuOpen = false"
@@ -887,7 +1089,74 @@ div.content-bg { padding-top: 0.1rem; }
 																												class="relative w-full px-3 py-1.5 rounded-lg text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 transition-colors text-left">
 																								<span x-text="'更新日志 (' + (modals.changelog.lines[0] || '') + ')'"></span>
 																				</button>
-																</div>
+													</div>
+													<!-- ② 显示偏好 (与菜单项分区)。线条图标用 indigo 系工具类: 随主题配色自动切换, 黑夜模式下由样式表换成浅色 -->
+													<div class="px-3 pt-2.5 pb-2 border-t border-blue-100 flex-shrink-0 space-y-1.5" @click.outside="themeMenuOpen = false">
+														<!-- 切换主题: 下拉选择 (同列表的排序下拉样式)。面板向上展开 —— 本区贴近菜单底部, 向下会伸出屏幕;
+															 列出全部已登记主题, 当前主题带勾; 未安装其他主题时只有"经典主题"一项 -->
+														<div class="relative">
+															<button type="button" @click="themeMenuOpen = !themeMenuOpen" aria-haspopup="listbox" :aria-expanded="themeMenuOpen ? 'true' : 'false'" title="切换主题"
+																class="w-full px-2 py-1.5 rounded-lg border border-blue-200 bg-white text-xs text-indigo-700 text-left flex items-center gap-1.5 cursor-pointer hover:bg-indigo-50 transition-colors">
+																<svg class="w-4 h-4 flex-shrink-0 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+																	<!-- 调色板 -->
+																	<circle cx="13.5" cy="6.5" r=".5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" stroke="none"/>
+																	<path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.998c3.051 0 5.559-2.503 5.559-5.559C21.965 6.012 17.461 2 12 2z"/>
+																</svg>
+																<span class="flex-shrink-0">切换主题</span>
+																<span class="ml-auto font-semibold text-indigo-600 truncate" x-text="siteThemeId"></span>
+																<span class="text-[0.55rem] flex-shrink-0" x-text="themeMenuOpen ? '▲' : '▼'"></span>
+															</button>
+															<div x-cloak x-show="themeMenuOpen" x-transition role="listbox"
+																class="absolute bottom-full left-0 right-0 mb-1 rounded-xl bg-white border border-blue-200 shadow-lg z-20 p-1.5">
+																<template x-for="t in themeList" :key="t">
+																	<div role="option" :aria-selected="siteThemeId === t ? 'true' : 'false'" @click="setSiteTheme(t)"
+																		class="px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
+																		:class="siteThemeId === t ? 'bg-indigo-50 text-indigo-600 font-semibold' : 'text-slate-600 hover:bg-indigo-50'">
+																		<span x-text="t"></span>
+																		<svg x-show="siteThemeId === t" class="w-3.5 h-3.5 flex-shrink-0 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+																	</div>
+																</template>
+															</div>
+														</div>
+														<!-- 减少动态效果: 开关。未手动拨过时跟随系统"减弱动态效果"偏好 (开关按其显示); 拨动后以手动值为准 (本地保存) -->
+														<button type="button" role="switch" :aria-checked="reduceMotionOn ? 'true' : 'false'" @click="toggleReduceMotion()" title="减少动态效果"
+															class="w-full px-2.5 py-1.5 rounded-lg text-xs text-indigo-700 text-left flex items-center gap-2 cursor-pointer hover:bg-indigo-50 transition-colors">
+															<svg class="w-4 h-4 flex-shrink-0 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+																<!-- 活动曲线 -->
+																<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+															</svg>
+															<span>减少动态效果</span>
+															<span class="ml-auto relative inline-flex h-5 w-9 flex-shrink-0 rounded-full transition-colors" :class="reduceMotionOn ? 'bg-indigo-500' : 'bg-gray-300'" aria-hidden="true">
+																<span class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-150" :class="reduceMotionOn ? 'translate-x-4' : 'translate-x-0'"></span>
+															</span>
+														</button>
+													</div>
+													<!-- ③ 用户区: 形似"头像 + 名称"的底部区域, 一分为二 —— 左: 白天/黑夜模式 (点击切换当前主题的底色), 右: 计算历史 (时钟) -->
+													<div class="flex items-stretch border-t border-indigo-200 bg-indigo-50 flex-shrink-0">
+														<button type="button" @click="toggleNightMode()" :aria-pressed="nightMode ? 'true' : 'false'" :title="nightMode ? '切换到白天模式' : '切换到黑夜模式'" aria-label="切换黑夜模式"
+															class="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2.5 text-left hover:bg-indigo-100 transition-colors">
+															<!-- "头像"位: 白天 = 太阳, 黑夜 = 月亮 (线条图标)。半区很窄 (抽屉 224px 的一半), 间距与头像都紧凑 -->
+															<span class="w-8 h-8 flex-shrink-0 rounded-full bg-indigo-500 text-white flex items-center justify-center">
+																<svg x-show="!nightMode" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+																	<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+																</svg>
+																<svg x-cloak x-show="nightMode" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+																	<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+																</svg>
+															</span>
+															<span class="min-w-0 text-xs font-semibold text-indigo-700 truncate whitespace-nowrap" x-text="nightMode ? '黑夜模式' : '白天模式'"></span>
+														</button>
+														<div class="w-px my-2 bg-indigo-200 flex-shrink-0" aria-hidden="true"></div>
+														<button type="button" @click="openHistory(); sideMenuOpen = false" title="计算历史" aria-label="计算历史"
+															class="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-2.5 text-left hover:bg-indigo-100 transition-colors">
+															<span class="w-8 h-8 flex-shrink-0 rounded-full border border-indigo-300 text-indigo-500 flex items-center justify-center">
+																<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+																	<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+																</svg>
+															</span>
+															<span class="min-w-0 text-xs font-semibold text-indigo-700 truncate whitespace-nowrap">计算历史</span>
+														</button>
+													</div>
 												</div>
 
 												<!-- 固定栏: 选择作物后价格卡吸附在钉住的标题区正下方 (top = 标题区高, 由 --site-header-h 提供); 列表页时不吸顶; 内含作物列表与价格卡 -->
@@ -948,10 +1217,10 @@ div.content-bg { padding-top: 0.1rem; }
 																							<div x-show="sec.title" class="text-xs font-semibold text-indigo-500 mb-1 pl-1 border-l-3 border-indigo-300" x-text="sec.title"></div>
 																							<div class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
 																								<template x-for="(crop, ci) in sec.crops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
-																									<!-- 返回列表时也重播入场动画 (错峰起点见 revealDelayOrigin) -->
-																									<button data-crop-card @click="selectCrop(crop)"
-																										:class="cropRevealAnim ? 'crop-card-anim' : ''"
-																										class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-all hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white" :style="'animation-delay:' + Math.min(Math.max(ci + sec.offset - revealDelayOrigin, 0), 28) * 0.035 + 's'">
+																									<!-- 滚动显现: 进入列表可视区才显现并播放入场动画 (见脚本 revealCard); data-idx = 卡片接续序号, 供同批错峰用。
+																										 悬停只过渡 transform (合成器属性, 不逐帧重绘), 阴影/底色直接切换 -->
+																									<button data-crop-card x-init="revealCard($el)" :data-idx="ci + sec.offset" @click="selectCrop(crop)"
+																										class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-transform duration-150 hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white">
 																										<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
 																											<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
 																												:alt="crop.name"
@@ -977,14 +1246,14 @@ div.content-bg { padding-top: 0.1rem; }
 																<div class="absolute top-2.5 right-2.5 z-30">
 																<button type="button" data-card-menu-btn
 																@click="cardMenuOpen = !cardMenuOpen; if (cardMenuOpen) { guowangOpen = false; introOpen = false; inputHintOpen = false; }"
-																class="star-btn p-1 rounded-lg bg-white/70 backdrop-blur-sm shadow-sm hover:bg-white text-indigo-500"
+																class="star-btn p-1 rounded-lg bg-white/70 shadow-sm hover:bg-white text-indigo-500"
 																:title="cardMenuOpen ? '收起' : '更多'">
 																<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
 																</button>
 																<!-- 聚合菜单弹层已移至 body 层(fixed 挂视口, 搜索 data-card-menu-pop): 价格卡 overflow-hidden 会截断卡内 absolute 弹层 -->
 																<!-- 果王参赛详情面板: 挂在聚合菜单按钮下方, 限制在价格卡内(超出滚动) -->
 																<div x-cloak x-show="guowangOpen && currentCrop?.guowangInfo" x-transition data-guowang-pop
-																class="absolute top-full right-0 mt-1 w-fit max-w-[70vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-amber-200 shadow-lg z-40 text-left">
+																class="absolute top-full right-0 mt-1 w-fit max-w-[70vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 border border-amber-200 shadow-lg z-40 text-left">
 																<div class="space-y-1">
 																<div class="grid grid-cols-[4rem_3.5rem_3.5rem] gap-x-2 text-[0.65rem] font-bold text-amber-700 whitespace-nowrap"><span>截止日期</span><span class="ml-2.5">国100</span><span class="ml-2.5">国1</span></div>
 																<template x-for="(line, idx) in currentCrop?.guowangInfo?.lines || []" :key="idx">
@@ -1220,7 +1489,7 @@ div.content-bg { padding-top: 0.1rem; }
 																<div x-cloak :class="selectedTags.length > 0 ? '' : 'hidden'" class="px-3 pt-1 pb-2 order-3 sm:order-none">
 																				<div x-ref="selectedTagsWrap" class="flex flex-wrap gap-1.5 justify-center">
 																								<template x-for="tag in selectedTags" :key="tag.id">
-																												<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[11px]   text-[13px] leading-4 font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md tag-transition" :class="flashTagIds.includes(tag.id) ? 'tag-flash' : ''" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
+																												<div @click="toggleTag(tag.id)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[11px]   text-[13px] leading-4 font-medium cursor-pointer hover:-translate-y-0.5 hover:shadow-md tag-transition" :class="flashTagIds.includes(tag.id) ? 'tag-flash' : ''" :style="`background: ${tag.fillColor}; background-clip: padding-box; border: 2px solid rgba(255,255,255,0.3); color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000;`">
 																																<span x-text="tag.name"></span>
 																																<span x-show="tag.combat" class="text-[0.6rem]">⚔</span>
 																												</div>
@@ -1334,7 +1603,7 @@ div.content-bg { padding-top: 0.1rem; }
 
 				<!-- 圆圈问号输入提示弹窗(全局唯一, fixed 挂视口突破价格卡裁剪, 文本再长也完整展示): 定位到当前可见问号按钮下方; 重量恒有; 占比行仅非攻击作物; 时间行仅有时间的作物; 每条提示新行起 -->
 				<div x-cloak x-show="inputHintOpen" x-transition.opacity.duration.150ms id="inputHintPop" data-input-hint-pop style="visibility: hidden;"
-					class="fixed w-56 max-w-[75vw] px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-200 shadow-lg z-[120] text-left">
+					class="fixed w-56 max-w-[75vw] px-3 py-2 rounded-xl bg-white/95 border border-indigo-200 shadow-lg z-[120] text-left">
 					<div class="text-xs text-slate-600 leading-relaxed">
 						<div><span class="font-semibold text-indigo-500">重量:</span> <span x-text="hintWeightRange"></span></div>
 						<div x-show="!currentCrop?.combat"><span class="font-semibold text-indigo-500">占比:</span> 3% ~ 100%</div>
@@ -1343,7 +1612,7 @@ div.content-bg { padding-top: 0.1rem; }
 				</div>
 				<!-- 作物介绍弹窗(全局唯一, fixed 挂视口突破价格卡裁剪, 介绍再长也完整展示): 定位到作物名称按钮左对齐下方, 由 positionIntro 定位 -->
 				<div x-cloak x-show="introOpen && hasCropIntro" x-transition.opacity.duration.150ms id="introPop" data-intro-pop style="visibility: hidden;"
-					class="fixed w-64 max-w-[75vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-200 shadow-lg z-[120] text-left">
+					class="fixed w-64 max-w-[75vw] overflow-y-auto px-3 py-2 rounded-xl bg-white/95 border border-indigo-200 shadow-lg z-[120] text-left">
 					<div x-show="cropIntroTitle" class="font-semibold text-indigo-600 mb-0.5">
 						<span x-text="cropIntroTitle"></span>
 						<span x-show="rangeBadge" class="ml-1.5 whitespace-nowrap">范围 <span x-text="formattedRange"></span></span>
@@ -1352,7 +1621,7 @@ div.content-bg { padding-top: 0.1rem; }
 				</div>
 				<!-- 计算页右上角聚合菜单弹层(全局唯一, fixed 挂视口突破价格卡裁剪): 果王参赛/收藏/分享计算; 打开时由 positionCardMenu 定位到"三"按钮右对齐下方 -->
 				<div x-cloak x-show="cardMenuOpen" x-transition.opacity.duration.150ms id="cardMenuPop" data-card-menu-pop style="visibility: hidden;"
-					class="fixed w-36 rounded-xl bg-white/95 backdrop-blur-sm border border-indigo-100 shadow-lg p-1.5 z-[120] text-left space-y-0.5">
+					class="fixed w-36 rounded-xl bg-white/95 border border-indigo-100 shadow-lg p-1.5 z-[120] text-left space-y-0.5">
 					<div @click="toggleCardGuowang()" x-show="currentCrop?.guowangInfo"
 					class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors">
 					果王参赛 <span x-text="currentCrop?.guowangInfo?.lines?.length ?? 0"></span> 次
@@ -1499,8 +1768,6 @@ function farmCalculator() {
 								selectedCategory: 'cat_putong',
 								selectedCropId: null,
 								revealNonce: 0,
-								cropRevealAnim: true,   // 卡片入场动画开关: 首次进入/切换分类/从计算页返回时均重播入场动画
-								revealDelayOrigin: 0,   // 入场错峰起点卡片序号: 首次进入/切换分类=0; 从计算页返回=离开时首个可见卡片
 								_savedPageScroll: 0,    // 进入计算页前的页面滚动位置(x-data 根元素), 返回时恢复
 								_savedListScroll: 0,    // 进入计算页前作物列表内层滚动位置, 返回时恢复
 								_returnTimer: null,     // 返回列表过渡的延时句柄; 快速再进计算页时撤销, 防止陈旧的滚动恢复
@@ -1531,7 +1798,7 @@ function farmCalculator() {
 								cardMenuOpen: false,          // 卡片右上角聚合菜单(果王参赛/收藏/分享计算)展开状态
 								priceDeltaText: '',        // 价格增减飘字内容(如 '+1.25万'); 空串=不显示
 								priceDeltaDir: 1,          // 价格飘字方向: 1=上涨(绿) -1=下跌(红)
-								siteThemeId: (window.SiteThemes && SiteThemes.current) || '经典',   // 当前主题 id (侧滑菜单的主题项据此显示可切换到的主题)
+								siteThemeId: (window.SiteThemes && SiteThemes.current) || '经典',   // 当前主题 id (侧滑菜单"切换主题"下拉据此显示与打勾)
 								listUiVisible: true, // 抽屉收回期间暂缓列表/操作行重现, 待计算抽屉完全滑出后再进场
 								exitHoldMinH: '',        // 退出计算页时冻结页面轮廓高度(抽屉页高度, 至少视口-页脚), 备案区保持进入前位置不随内容塌缩上移
 								footerHidden: false,      // 抽屉滑升/滑出过渡期间隐藏底部备案区(星夜, 纯透明度渐变不改display), 避免抽屉穿过页脚
@@ -1551,6 +1818,10 @@ function farmCalculator() {
 								cropSearch: '',
 
 								sideMenuOpen: false,
+								themeMenuOpen: false,                                                     // 侧滑菜单"切换主题"下拉面板展开状态
+								nightMode: !!(window.FarmMotion && FarmMotion.night),                     // 黑夜模式: 当前主题的底色换深色 (本地保存)
+								reduceMotionManual: window.FarmMotion ? FarmMotion.manualReduce : null,   // "减少动态效果"手动值: null = 跟随系统; true/false = 手动指定
+								sysReduceMotion: !!(window.FarmMotion ? FarmMotion.sysReduce : (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)),   // 系统"减弱动态效果"偏好 (随系统设置更新)
 
 								// ========== 星标相关 ==========
 								starredCropIds: [],
@@ -1899,7 +2170,7 @@ function farmCalculator() {
 								// 列表页分区 (供 x-for 渲染): 星标页 = 收藏作物分区 + 各"附加到星标"的分类分区 (data.js 的 categories 里 star:true),
 								//   各自独立成区、互不合并, 没有搜索框与排序按钮, 分区内按默认顺序 (与"默认"排序一致) 排列;
 								// 普通分类 = 单分区 (搜索 + 排序后的 filteredCrops)。
-								// offset = 本分区首张卡片在全部卡片中的接续序号, 供返回列表时的入场动画错峰起点使用
+								// offset = 本分区首张卡片在全部卡片中的接续序号 (写入卡片的 data-idx), 供滚动显现的同批错峰使用
 								get listSections() {
 									if (this.isStarView) {
 										const sections = [{
@@ -2289,6 +2560,9 @@ function farmCalculator() {
 												this.loadStars();
 												// 点击/滚动/滑动弹窗之外区域时自动关闭
 												this.bindOutsideClose();
+												// 显示偏好 (黑夜模式 / 减少动态效果) 与页首 FarmMotion 对接; 侧滑菜单关闭时一并收起"切换主题"下拉
+												this.initDisplayPrefs();
+												this.$watch('sideMenuOpen', (v) => { if (!v) this.themeMenuOpen = false; });
 												// 分享链接兜底: 页面已在当前标签打开时再点分享链接(地址仅 hash 变化, 不触发整页加载),
 												// 重新加载以还原分享配置 —— 否则停留在旧状态, 计算配置与突变快捷开关(优选/拉满/近期)等表现异常
 												window.addEventListener('hashchange', () => {
@@ -2354,7 +2628,7 @@ function farmCalculator() {
 // 退出时瞬时隐藏(instant, 零淡出闪动), 抽屉过渡结束并延后 120ms 后淡入恢复;
 // 仅透明度渐变不改 display, 全程占位零布局位移; 减弱动态效果时抽屉无过渡, 无需隐藏
 								hideFooterDuringDrawer(ms, instant) {
-									if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+									if (this.reduceMotionNow()) return;   // 减少动态效果时不播 (判断含手动开关)
 									this.footerInstantHide = !!instant;
 									this.footerHidden = true;
 									clearTimeout(this.footerTimer);
@@ -2377,16 +2651,14 @@ function farmCalculator() {
 												this.selectCategory(this.selectedCategory);   // 返回保持进入计算页前的列表状态(含滚动位置), 编排见 returnToSavedList()
 								},
 
-								// 从计算页返回列表的过渡编排: 冻结页面高度 → 列表暂隐 → 抽屉滑出后重播卡片入场动画(与首次进入同款;
-								// 错峰起点=离开时首个可见卡片), 恢复进入计算页前的页面滚动与列表内层滚动
+								// 从计算页返回列表的过渡编排: 冻结页面高度 → 列表暂隐 → 抽屉滑出后重建卡片, 可见卡片重播入场动画(与首次进入同款;
+								// 错峰起点 = 恢复滚动位置后的首个可见卡片, 由滚动显现自动取), 恢复进入计算页前的页面滚动与列表内层滚动
 								returnToSavedList() {
 								  this.priceDeltaText = '';
 									this.holdPageHeight();   // 冻结页面高度, 备案区保持在进入前的位置(不再随内容塌缩上移半屏)
 									this.listUiVisible = false;
 									clearTimeout(this._returnTimer);
 									this._returnTimer = setTimeout(() => {
-										this.revealDelayOrigin = this._savedRevealOrigin || 0;   // 错峰起点: 离开列表时首个可见卡片
-										this.cropRevealAnim = true;   // 返回也重播卡片入场动画(与首次进入同款)
 										this.revealNonce++;   // 重建卡片节点, 动画随列表显现起播
 										this.listUiVisible = true;
 										this.exitHoldMinH = '';   // 列表已回到布局, 解除高度冻结
@@ -2400,18 +2672,6 @@ function farmCalculator() {
 									this.hideFooterDuringDrawer(320, true);   // 退出: 备案区瞬时隐藏(零闪动), 抽屉结束后延后120ms渐显
 								},
 
-								// 离开列表时首个(仍部分)可见的卡片序号: 返回重播入场动画以此为错峰起点,
-								// 深滚动位置恢复后可见卡片也从 0 延迟起就近逐个入场, 不必等待前方所有卡片的错峰
-								firstVisibleCropIndex() {
-									const wrap = this.$refs.cropScroll;
-									if (!wrap) return 0;
-									const cards = wrap.querySelectorAll('[data-crop-card]');
-									const wrapTop = wrap.getBoundingClientRect().top;
-									for (let i = 0; i < cards.length; i++) {
-										if (cards[i].getBoundingClientRect().bottom > wrapTop) return i;   // 首个未被滚过视口上缘的卡片
-									}
-									return 0;
-								},
 
 								// 聚合菜单"果王参赛": 打开果王参赛详情面板(挂在聚合菜单按钮下方), 与其余弹层互斥
 								toggleCardGuowang() {
@@ -2432,8 +2692,6 @@ function farmCalculator() {
 								} else {
 									// 全新进入列表(首次载入/切换分类): 清空搜索并重播卡片入场动画(错峰从首卡开始)
 									this.cropSearch = '';
-									this.cropRevealAnim = true;
-									this.revealDelayOrigin = 0;   // 全新进入错峰起点复位为首卡
 									this.revealNonce++;
 								}
 								this.selectedCategory = catId;
@@ -2467,7 +2725,6 @@ function farmCalculator() {
 																	// 记录离开列表时的滚动位置(页面 + 内层作物列表), 返回时原样恢复
 																	this._savedPageScroll = this._rootEl.scrollTop;
 																	this._savedListScroll = this.$refs.cropScroll ? this.$refs.cropScroll.scrollTop : 0;
-																	this._savedRevealOrigin = this.firstVisibleCropIndex();   // 返回重播入场动画的错峰起点(首个可见卡片)
 																}
 																this.selectedCropId = real.id;
 																this.currentCrop = real;
@@ -2942,7 +3199,7 @@ function farmCalculator() {
 																const chipHtml = (tag) => {
 																				const badge = tag.combat ? '<span class="ml-0.5 text-[0.6rem] opacity-90">⚔</span>' : '';
 																				return `<div @click="toggleTag('${tag.id}')"
-                                                                                                                                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[11px] text-[13px] leading-4 font-medium cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md${this.flashTagIds.includes(tag.id) ? ' tag-flash' : ''}"
+                                                                                                                                                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[11px] text-[13px] leading-4 font-medium cursor-pointer hover:-translate-y-0.5 hover:shadow-md${this.flashTagIds.includes(tag.id) ? ' tag-flash' : ''}"
                                                                                                                                                                                                 style="
                                                                                                                                                                                                                                 background: ${tag.fillColor};
                                                                                                                                                                                                                                 background-clip: padding-box;
@@ -3752,21 +4009,81 @@ function farmCalculator() {
 								},
 
 
-								// ========== 主题切换 (侧滑菜单) ==========
-								// 菜单项显示的是"点击后可切换到的主题" (主题 id + "主题"); 只注册了一个主题时 (未安装任何节日主题) 不显示
-								get nextSiteThemeId() {
-									if (!window.SiteThemes) return '';
-									this.siteThemeId;   // 读取当前主题 id 以建立依赖: 切换主题后本项标签随之刷新
-									return SiteThemes.list.length < 2 ? '' : SiteThemes.next().id;
-								},
-								toggleSiteTheme() {
-									const id = this.nextSiteThemeId;
-									if (!id) return;
-									SiteThemes.activate(id);
+								// ========== 主题切换 (侧滑菜单"显示偏好"区的"切换主题"下拉) ==========
+								// 下拉列出全部已登记主题 (SiteThemes.list), 当前主题带勾; 选同一项不动作
+								get themeList() { return window.SiteThemes ? SiteThemes.list.map(t => t.id) : []; },
+								setSiteTheme(id) {
+									this.themeMenuOpen = false;   // 选定即收起下拉 (菜单本身保持打开, 便于看到切换结果)
+									if (!window.SiteThemes || !id || id === this.siteThemeId) return;
+									SiteThemes.activate(id);      // 应用并保存到访客本地
 									this.siteThemeId = id;
 									this.$nextTick(() => { this.syncPinnedSizes(); this.fitCropScrollArea(); });   // 主题切换可能改变标题区/撕纸线的高度
-									this.sideMenuOpen = false;
 									this.showToast('已切换到' + id);
+								},
+								// 轮换到下一个主题 (兼容旧入口; 等价于在下拉里选下一项)
+								toggleSiteTheme() {
+									const list = this.themeList;
+									this.setSiteTheme(list.length ? list[(list.indexOf(this.siteThemeId) + 1) % list.length] : '');
+								},
+
+								// ========== 黑夜模式 / 减少动态效果 (侧滑菜单: 底部用户区 + 显示偏好区) ==========
+								// 当前是否"减少动态效果" (实时值: 手动开关优先, 未手动拨过时跟随系统偏好) —— 脚本里所有跳过动效的判断都走这里
+								reduceMotionNow() {
+									return !!(window.FarmMotion ? FarmMotion.reduce : (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+								},
+								get reduceMotionOn() { return this.reduceMotionManual === null ? this.sysReduceMotion : this.reduceMotionManual; },
+								toggleNightMode() {
+									this.nightMode = !this.nightMode;
+									if (window.FarmMotion) FarmMotion.setNight(this.nightMode);   // 挂/摘 <html> 的 night 类并保存偏好 (样式表 html.night 一段生效)
+									else document.documentElement.classList.toggle('night', this.nightMode);
+									this.showToast(this.nightMode ? '已切换到黑夜模式' : '已切换到白天模式');
+								},
+								toggleReduceMotion() {
+									// 拨到与当前生效值相反的一档, 并保存为手动值 (之后不再跟随系统; 再拨回去即恢复)
+									this.reduceMotionManual = !this.reduceMotionOn;
+									if (window.FarmMotion) FarmMotion.setManualReduce(this.reduceMotionManual);
+								},
+								// 显示偏好与页首 FarmMotion 对接: 组件里的开关状态随全局偏好同步 (手动开关 / 系统偏好变化);
+								// 另监听卡片入场动画的结束事件 —— 播完即摘掉动画类 (常驻的填充会压住卡片的悬停缩放)
+								initDisplayPrefs() {
+									const sync = (info) => { this.sysReduceMotion = info.sys; this.nightMode = info.night; this.reduceMotionManual = info.manual; };
+									if (window.FarmMotion) { sync(FarmMotion.info()); FarmMotion.onChange(sync); }
+									else sync({ sys: this.reduceMotionNow(), night: this.nightMode, manual: this.reduceMotionManual });
+									document.addEventListener('animationend', (e) => { if (e.animationName === 'cropPopIn' && e.target.classList) e.target.classList.remove('crop-card-anim'); });
+								},
+
+								// ========== 作物卡片滚动显现 ==========
+								// 卡片进入列表可视区 (下沿外扩 48px 缓冲, 避免快速滑动时看到空白) 时才显现并播放入场动画; 已显现的不再隐藏, 滚出后滚回不重播。
+								// · 同一批 (同一帧) 进入的卡片按接续序号错峰 (35ms/张, 封顶 7 张), 起点取该批首张 → 首次进入 / 切换分类 / 从计算页返回 (滚动位置已恢复)
+								//   都从当前首个可见卡片起就近逐个入场, 不必等前方所有卡片
+								// · 未显现的卡片只置 opacity:0 (样式表 [data-crop-card]:not([data-rv])), 占位不变, 列表高度与滚动位置的保存/恢复不受影响
+								// · 减少动态效果时卡片不隐藏也不播动画, 只落"已显现"标记
+								revealCard(el) {
+									if (!('IntersectionObserver' in window)) { el.setAttribute('data-rv', ''); return; }   // 极老浏览器兜底: 直接可见
+									if (!this._revealIO) this._revealIO = new IntersectionObserver((entries) => this.revealBatch(entries),
+										{ root: this.$refs.cropScroll, rootMargin: '0px 0px 48px 0px', threshold: 0 });
+									this._revealIO.observe(el);
+								},
+								revealBatch(entries) {
+									const io = this._revealIO, fresh = [];
+									let minIdx = Infinity;
+									for (const e of entries) {
+										if (!e.isIntersecting) continue;
+										const el = e.target;
+										io.unobserve(el);                                   // 显现一次即不再观察
+										if (el.hasAttribute('data-rv')) continue;
+										const idx = parseInt(el.dataset.idx, 10) || 0;
+										fresh.push(el);
+										if (idx < minIdx) minIdx = idx;
+									}
+									if (!fresh.length) return;
+									const reduced = this.reduceMotionNow();
+									for (const el of fresh) {
+										const delay = reduced ? 0 : Math.min((parseInt(el.dataset.idx, 10) || 0) - minIdx, 7) * 35;
+										if (delay) el.style.animationDelay = delay + 'ms';
+										el.setAttribute('data-rv', '');                     // "已显现"标记: 样式表据此恢复不透明
+										if (!reduced) el.classList.add('crop-card-anim');   // 挂上动画类 (起始帧与隐藏态一致, 无跳变); 播完由 animationend 摘除
+									}
 								},
 
 								// ========== 价格变动动效 ==========
@@ -3783,7 +4100,7 @@ function farmCalculator() {
 								},
 
 								onPriceChange(now, prev) {
-									if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+									if (this.reduceMotionNow()) return;   // 减少动态效果时不播 (判断含手动开关)
 									const fx = this._priceFx || (this._priceFx = { crop: null, base: null, at: 0 });
 									// 刚进入计算页或切换了作物: 只记录起点, 不播动效
 									if (this.selectedCropId === null || !this.currentCrop || this.selectedCropId !== fx.crop) {

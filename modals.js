@@ -414,6 +414,7 @@ SOFTWARE.
 		<br><br>当种子有
 			<span style="display:inline-flex; align-items:center; gap:4px; vertical-align:middle;">
 				<img src="img/misc/dawangju.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
+				<img src="img/misc/yueyingmei.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
 				<img src="img/misc/songshu.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
 				<img src="img/misc/xiangrikui.png" alt="" style="max-width:20%; height:auto; border-radius:12px;">
 			</span>

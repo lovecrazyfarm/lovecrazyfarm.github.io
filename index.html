@@ -447,6 +447,14 @@
 								/* 列表底部预留空间: 高度 = 悬浮栏整体高度 + (栏距底距离 - 备案区高, 负值按 0) + 12px 留白 ——
 								   列表底边落在钉住的备案区顶面上, 悬浮栏盖住列表底部这么多; 预留后最后一行作物能滚到悬浮栏上方 */
 								.crop-list-tail { padding-bottom: calc(var(--fb-btn) + var(--fb-pad) * 2 + max(var(--fb-bottom) - var(--site-footer-h, 38px), 0px) + 12px + env(safe-area-inset-bottom, 0px)); }
+								/* ========== 作物列表卡片尺寸: 手机端 / 电脑端两套独立配置 (普通分类 / 攻击作物 / 星标页共用) ==========
+								   --card-col-min  列最小宽: 每行列数 = 可用宽度里放得下几个 (放不下就另起一行); 名称比列宽长时会自动折行
+								   --card-img      图片框边长: 不要超过 --card-col-min 减去卡片内边距 (4px), 否则图片会顶满甚至挤出卡片
+								   ◆ 想放大图片: 先加大 --card-col-min, 再加大 --card-img; 两端各调各的, 互不影响。列间距在标记里 (gap-2) */
+								:root { --card-col-min: 4rem; --card-img: 4.5rem; }                                                    /* 手机端 (窗口宽 < 768px) */
+								@media (min-width: 768px) { :root { --card-col-min: 6.5rem; --card-img: 5rem; } }                    /* 电脑端 (窗口宽 ≥ 768px) */
+								.crop-grid { grid-template-columns: repeat(auto-fill, minmax(var(--card-col-min), 1fr)); }
+								.crop-thumb { width: var(--card-img); height: var(--card-img); }
 								/* ========== 黑夜模式 (左侧菜单底部"白天/黑夜模式"开关) ==========
 								   给 <html> 挂 night 类 (页首 FarmMotion.setNight), 把"当前主题的底色"换成深色 —— 页面外底 / 内容区 / 卡片面板 / 输入框 / 文字 / 边框;
 								   主题色 (indigo 系, 由当前主题的调色板决定) 不变, 只把主题色的文字档换成浅色 (见 :root 的 --ac-*)。
@@ -918,13 +926,14 @@
 																					<template x-for="sec in listSections" :key="sec.key + '_' + revealNonce">
 																						<div :class="sec.title ? 'mb-2' : ''">
 																							<div x-show="sec.title" class="text-xs font-semibold text-indigo-500 mb-1 pl-1 border-l-3 border-indigo-300" x-text="sec.title"></div>
-																							<div class="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
+																							<!-- 作物卡片: 列最小宽 / 图片框边长在样式表里按 手机端 / 电脑端 分别配置 (--card-col-min / --card-img); 名称放不下时自动折行; 列间距 gap-2 -->
+																							<div class="grid gap-2 crop-grid">
 																								<template x-for="(crop, ci) in sec.crops" :key="(crop.__entryKey || crop.id) + '_' + revealNonce">
 																									<!-- 滚动显现: 进入列表可视区才显现并播放入场动画 (见脚本 revealCard); data-idx = 卡片接续序号, 供同批错峰用。
 																										 悬停只过渡 transform (合成器属性, 不逐帧重绘), 阴影/底色直接切换 -->
 																									<button data-crop-card x-init="revealCard($el)" :data-idx="ci + sec.offset" @click="selectCrop(crop)"
 																										class="flex flex-col items-center w-full p-0.5 rounded-3xl transition-transform duration-150 hover:scale-105 hover:shadow-md bg-white/60 hover:bg-white">
-																										<div class="w-14 h-14 flex items-center justify-center rounded-lg overflow-hidden">
+																										<div class="crop-thumb flex items-center justify-center rounded-lg overflow-hidden">
 																											<img :src="'img/crops/' + crop.id + '.png'" loading="lazy" decoding="async"
 																												:alt="crop.name"
 																												class="w-full h-full object-contain"

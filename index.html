@@ -451,7 +451,7 @@
 								   --card-col-min  列最小宽: 每行列数 = 可用宽度里放得下几个 (放不下就另起一行); 名称比列宽长时会自动折行
 								   --card-img      图片框边长: 不要超过 --card-col-min 减去卡片内边距 (4px), 否则图片会顶满甚至挤出卡片
 								   ◆ 想放大图片: 先加大 --card-col-min, 再加大 --card-img; 两端各调各的, 互不影响。列间距在标记里 (gap-2) */
-								:root { --card-col-min: 4rem; --card-img: 4.5rem; }                                                    /* 手机端 (窗口宽 < 768px) */
+								:root { --card-col-min: 4.2rem; --card-img: 4.5rem; }                                                    /* 手机端 (窗口宽 < 768px) */
 								@media (min-width: 768px) { :root { --card-col-min: 6.5rem; --card-img: 5rem; } }                    /* 电脑端 (窗口宽 ≥ 768px) */
 								.crop-grid { grid-template-columns: repeat(auto-fill, minmax(var(--card-col-min), 1fr)); }
 								.crop-thumb { width: var(--card-img); height: var(--card-img); }

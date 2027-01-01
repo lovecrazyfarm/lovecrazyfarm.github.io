@@ -96,7 +96,7 @@ const tagLibrary = {
 	'jinghunye2': { id: 'jinghunye2', name: '惊魂夜', times: 5, level: 2, fillColor: FC.JIN.color, priority: FC.JIN.priority+0.1, synthesis: [], synDel: [] },
 	'jiguang2': { id: 'jiguang2', name: '极光', times: 5, level: 2, fillColor: FC.JIN.color, priority: FC.JIN.priority+0.2, synthesis: [], synDel: [] },
 	'caichen2': {id: 'caichen2',  name: '彩尘',  times: 5,  level:2, fillColor: FC.JIN.color,  priority: FC.JIN.priority+0.8,  synthesis: [], synDel: []}, 
-	'shanshanliuxing2':{id: 'shanshanliuxing2',  name: '闪闪流星',  times: 5,  level:2, fillColor: FC.JIN.color,  priority: FC.JIN.priority+0.8,  synthesis: [], synDel: []},
+	'shanshanliuxing2':{id: 'shanshanliuxing2',  name: '闪闪流星',  times: 5,  level:2, fillColor: FC.JIN.color,  priority: FC.JIN.priority+0.912,  synthesis: [], synDel: []},
 	
 };
 

@@ -455,6 +455,9 @@
 								@media (min-width: 768px) { :root { --card-col-min: 6.5rem; --card-img: 4.5rem; } }                    /* 电脑端 (窗口宽 ≥ 768px) */
 								.crop-grid { grid-template-columns: repeat(auto-fill, minmax(var(--card-col-min), 1fr)); }
 								.crop-thumb { width: var(--card-img); height: var(--card-img); }
+								/* "查看"展开的所需道具: 四类道具的固定文字颜色 (灰 / 绿 / 蓝 / 橙, 不随主题调色板变)。黑夜模式换浅一档 */
+								.fert-easy { color: #6b7280; } .fert-standard { color: #16a34a; } .fert-silver { color: #2563eb; } .fert-gold { color: #f97316; }
+								html.night .fert-easy { color: #9ca3af; } html.night .fert-standard { color: #4ade80; } html.night .fert-silver { color: #60a5fa; } html.night .fert-gold { color: #fb923c; }
 								/* ========== 黑夜模式 (左侧菜单底部"白天/黑夜模式"开关) ==========
 								   给 <html> 挂 night 类 (页首 FarmMotion.setNight), 把"当前主题的底色"换成深色 —— 页面外底 / 内容区 / 卡片面板 / 输入框 / 文字 / 边框;
 								   主题色 (indigo 系, 由当前主题的调色板决定) 不变, 只把主题色的文字档换成浅色 (见 :root 的 --ac-*)。
@@ -693,7 +696,7 @@
      · 新增别的主题: 复制 themes/ 里一对 .css / .js 改名, 改脚本里的 THEME_ID / THEME_CLASS 与样式里的主题类名、配色和装饰, 再照抄下面两行引用 (CSS 在前)
      · 改过主题文件后, 把引用里的 ?v= 版本号加一, 否则老访客的浏览器可能沿用缓存里的旧文件 -->
 <link rel="stylesheet" href="themes/xmas.css?v=1">
-<link rel="stylesheet" href="themes/y2k.css?v=1">
+<link rel="stylesheet" href="themes/y2k.css?v=2">
 <script src="themes/xmas.js?v=1"></script>
 <script src="themes/y2k.js?v=1"></script>
 <script>
@@ -1052,9 +1055,18 @@
 																									</div>
 																									<div class="flex flex-row items-center gap-1">
 																										<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">占比</label>
-																										<input type="text" x-model="percentInput" @input="updateFromPercent" @blur="handlePercentBlur" x-ref="percentInputEl"
-																											class="w-12 min-w-0 px-2 py-0.5 rounded-full border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
-																											oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
+																										<div class="flex flex-row items-stretch">
+																											<input type="text" x-model="percentInput" @input="updateFromPercent" @blur="handlePercentBlur" x-ref="percentInputEl"
+																												:class="(!hasTimeRow && canViewMaturity) ? 'rounded-l-full border-r-0' : 'rounded-full'"
+																												class="w-12 min-w-0 px-2 py-0.5 border border-blue-200 bg-white text-xs outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-200"
+																													oninput="this.value = this.value.replace(/[^\d.]/g, '').replace(/^\./, '0.').replace(/\.{2,}/g, '.').replace(/(\..*)\./g, '$1').replace(/(\.\d{2})\d+/, '$1')">
+																											<!-- 没有时间输入框的作物 (成长速度为 0): "查看"钮挂在占比框后 (有时间的作物挂在时间框后); 展开只显示所需道具, 不显示时间提醒。
+																											     有可展示的情形 (itemRows 非空) 才显示钮, 免得点开是空的 -->
+																											<button type="button" @click="showMaturity = !showMaturity" x-cloak x-show="!hasTimeRow && canViewMaturity && itemRows.length"
+																												class="px-2.5 py-0.5 rounded-r-full border border-l-0 border-blue-200 text-xs font-semibold flex-shrink-0 transition-colors"
+																												:class="showMaturity ? 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200 cursor-pointer' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100 cursor-pointer'"
+																												x-text="showMaturity ? '收起' : '查看'">查看</button>
+																										</div>
 																									</div>
 																									<div class="flex flex-row items-center gap-1" x-show="hasTimeRow">
 																										<label class="text-xs font-semibold text-indigo-500 whitespace-nowrap flex-shrink-0">时间</label>
@@ -1181,19 +1193,36 @@
 
 																<div class="px-4 pb-1 text-center order-2 sm:order-none" x-cloak x-show="currentCrop">
 																				<div x-cloak x-show="currentCrop?.growthSpeed === -404" class="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-600 border border-rose-200 rounded-full text-sm font-medium">
-																								<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-																												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-																								</svg>
 																								<span>此作物数据尚未完成</span>
 																				</div>
 
-																				<div x-cloak x-show="showMaturity && canViewMaturity && maturityTimeDisplay">
+																				<!-- "查看"展开: ① 时间提醒 (仅有时间输入框的作物)  ② 所需道具 (所有经济作物) -->
+																				<div x-cloak x-show="showMaturity && canViewMaturity && hasTimeRow && maturityTimeDisplay">
 																								<span class="text-sm text-gray-600">
-																												从0%开始，约 <span class="text-indigo-600 font-bold" x-text="maturityTimeDisplay"></span> 内成熟 (忽略追风小马提重)
+																												从0%开始，约 <span class="text-indigo-600 font-bold" x-text="maturityTimeDisplay"></span> 内成熟
 																								</span>
 																				</div>
-
-																				<div x-cloak x-show="currentCrop?.combat ? !weightInput : (!weightInput || !percentInput || !timeInput)" class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-600 border border-amber-200 rounded-full text-sm font-medium">
+																				<!-- 所需道具: 由当前重量反推 (见脚本 itemRows), 分"命中巨大化 / 未中巨大化"两种情形;
+																				     只列做得到这个重量的情形, 每种只列用到的道具名 (文字颜色 灰/绿/蓝/橙), 不用道具就写"无需道具"。
+																				     整块随内容宽度居中; 每种情形两段式: 标签一行居中, 所需的洒水器在下一行居中排、放不下自动换行 (换出的行仍居中)。标签文案在脚本 itemRows 里给。
+																				     x-for 只克隆元素、不克隆模板里的空白, 所以每个道具末尾自带一个空格 (渲染时行尾空格会被收起, 复制/朗读时却有分隔) -->
+																				<div x-cloak x-show="showMaturity && canViewMaturity && itemRows.length" class="mt-1 w-fit mx-auto text-center text-sm text-gray-600" data-fert-box>
+																					<template x-for="row in itemRows" :key="row.key">
+																						<div class="flex flex-col items-center gap-y-0.5">
+																							<span x-text="row.label"></span>
+																							<template x-if="row.items.length">
+																								<span class="flex flex-wrap justify-center gap-x-2 gap-y-0.5">
+																									<template x-for="it in row.items" :key="it.id">
+																										<span :class="it.cls"><span x-text="it.name"></span> </span>
+																									</template>
+																								</span>
+																							</template>
+																							<template x-if="!row.items.length"><span class="text-gray-400">无需洒水器</span></template>
+																						</div>
+																					</template>
+																				</div>
+																				
+																				<div x-cloak x-show="currentCrop?.combat ? !weightInput : (!weightInput || !percentInput || (hasTimeRow && !timeInput))" class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-600 border border-amber-200 rounded-full text-sm font-medium">
 																								<span x-text="currentCrop?.combat ? '未输入重量' : (currentCrop?.growthSpeed === 0 ? '未输入重量/占比' : '未输入重量/占比/时间')"></span>
 																				</div>
 																</div>
@@ -1319,7 +1348,8 @@
 					<div class="text-xs text-slate-600 leading-relaxed">
 						<div><span class="font-semibold text-indigo-500">重量:</span> <span x-text="hintWeightRange"></span></div>
 						<div x-show="!currentCrop?.combat"><span class="font-semibold text-indigo-500">占比:</span> 3% ~ 100%</div>
-						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> +1%的秒数 (无天气道具果精灵加速)</div>
+						<div x-show="hasTimeRow"><span class="font-semibold text-indigo-500">时间:</span> 果实生长+1%的秒数 (无天气、洒水器、果精灵加速，全程忽略追风小马提重)</div>
+						<div><span class="font-semibold text-indigo-500">(查看展示)..巨大化..:</span>要达到对应重量是否必须巨大化(先天决定)，以及所需的洒水器类型(同类型效果不叠加)</div>
 					</div>
 				</div>
 				<!-- 作物介绍弹窗(全局唯一, fixed 挂视口突破价格卡裁剪, 介绍再长也完整展示): 定位到作物名称按钮左对齐下方, 由 positionIntro 定位 -->
@@ -1473,6 +1503,17 @@ const shareHash = (str) => {
 const RECENT_ACTIVITY_TAG_IDS = ['shanshanliuxing2', 'jiguang2', 'youhun2'];
 // 底部悬浮栏"星标"页的 selectedCategory 取值 (与 data.js 的 categories id 同一字段; 不与任何分类 id 冲突)
 const STAR_VIEW = 'star';
+// 作物重量的道具加成 (见脚本 itemRows): 同类道具不叠加、每类最多用 1 个; 使用优先级从"简易"起, 不够再加下一档
+// 道具文字颜色 (灰 / 绿 / 蓝 / 橙) 在样式表的 .fert-* 类里, 不随主题调色板变; ◆ name / bonus 按游戏数据维护
+const FERT_ITEMS = [
+	{ id: 'easy', name: '简易', bonus: 0.2, cls: 'fert-easy' },
+	{ id: 'standard', name: '标准', bonus: 0.5, cls: 'fert-standard' },
+	{ id: 'silver', name: '白银', bonus: 0.7, cls: 'fert-silver' },
+	{ id: 'gold', name: '黄金', bonus: 1.0, cls: 'fert-gold' },
+];
+// 重量公式的最大倍率: 重量 = (最大重量/34) × X × G × (1 + 道具加成合计), X∈[1,2]; G = 命中巨大化时 5, 否则 1
+const WEIGHT_MAX_MULT = 34;
+const WEIGHT_GIANT_MULT = 5;
 
 function farmCalculator() {
 				return {
@@ -2206,9 +2247,12 @@ function farmCalculator() {
 								},
 
 								get canViewMaturity() {
+												// "查看"钮的显示条件: 经济作物且重量 (大于 0)、占比都已填 (有时间的作物还要填了时间); 成长速度为 0 的作物没有时间框, 只看重量和占比
 												if (!this.currentCrop || this.currentCrop.combat) return false;
-												if (this.currentCrop.growthSpeed === 0) return false;
-												return !!(this.weightInput && this.percentInput && this.timeInput);
+												if (!this.weightInput || !this.percentInput) return false;
+												if (!(parseFloat(this.weightInput) > 0)) return false;
+												if (this.hasTimeRow && !this.timeInput) return false;
+												return true;
 								},
 
 								get maturityTimeDisplay() {
@@ -2222,6 +2266,37 @@ function farmCalculator() {
 												let effectiveWeight = Math.min(weight, maxWeight);
 												const totalSeconds = effectiveWeight * this.currentCrop.growthSpeed;
 												return this.formatTime(totalSeconds);
+								},
+
+								// 所需道具 ("查看"展开时显示): 由当前重量反推, 分"命中巨大化 / 未中巨大化"两种情形;
+								// 只返回做得到这个重量的情形 (做不到的不显示), 每种只列用到的道具 (按 "简易" 起的顺序), 一种都不用时 items 为空 (面板写"无需道具");
+								// 标签: 两种情形都做得到 → "…时"; 只靠一种 → 带"(必要)"
+								// 重量 = (最大重量/34) × X × G × (1 + B): X∈[1,2], G = 命中巨大化 5 / 否则 1, B = 用到的道具加成合计 (最多 2.4)
+								// 目标倍率 T = 当前重量 ÷ (最大重量/34); 令 M = T ÷ G, 需要 X × (1+B) = M, 即 M 落在 [1, 2 × 3.4] 内才可能达到;
+								// 道具从"简易"起依次用上, 直到 2 × (1+B) ≥ M (即 X 取 2 时够得着) 就停 —— 同类不叠加
+								get itemRows() {
+												const crop = this.currentCrop;
+												if (!crop || crop.combat || !(crop.maxWeight > 0)) return [];
+												const weight = parseFloat(this.weightInput);
+												if (!(weight > 0)) return [];
+												const target = (weight * WEIGHT_MAX_MULT) / crop.maxWeight;   // T
+												const maxM = 2 * (1 + FERT_ITEMS.reduce((a, it) => a + it.bonus, 0));   // 全部道具都用上、X 取 2 时的上限 (6.8)
+												const build = (g, key) => {
+																const m = target / g;                                     // 这种情形下 X × (1+B) 要等于 m
+																if (m < 1 - 1e-9 || m > maxM + 1e-9) return null;         // 不在 [1, 6.8] 内: 这种情形达不到该重量 → 不显示
+																const need = m / 2 - 1;                                   // 1+B 至少要这么大, X 取 2 时才够得着
+																let sum = 0;
+																const items = [];
+																FERT_ITEMS.forEach((it) => {
+																				if (sum + 1e-9 < need) { sum += it.bonus; items.push({ id: it.id, name: it.name, cls: it.cls }); }   // 还不够 → 用上这一类
+																});
+																return { key, items };
+												};
+												const giant = build(WEIGHT_GIANT_MULT, 'giant'), normal = build(1, 'normal');
+												const both = !!(giant && normal);
+												if (giant) giant.label = both ? '命中巨大化时且需洒水器：' : '命中巨大化(必要)且需洒水器：';
+												if (normal) normal.label = both ? '未中巨大化时且需洒水器：' : '未中巨大化(必要)且需洒水器：';
+												return [giant, normal].filter(Boolean);
 								},
 
 								get hintWeightRange() {
@@ -2283,7 +2358,7 @@ function farmCalculator() {
 												// 清空任意输入框 → 查看按钮与提示回到默认状态(不提示、不可查看)
 												['weightInput', 'percentInput', 'timeInput'].forEach(key => {
 																this.$watch(key, () => {
-																				if (!this.weightInput || !this.percentInput || !this.timeInput) this.showMaturity = false;
+																				if (!this.weightInput || !this.percentInput || (this.hasTimeRow && !this.timeInput)) this.showMaturity = false;   // 没有时间框的作物不看时间
 																});
 												});
 												this.$nextTick(() => { this.syncPinnedSizes(); this.fitCropScrollArea(); });   // 钉住的标题区/备案区先量高, 再按备案区顶面收紧列表
